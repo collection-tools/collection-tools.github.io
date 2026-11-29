@@ -717,7 +717,7 @@ const GROUPS = [
         { price: 900,  cond: '100以上' },
         { price: 1300, cond: '150以上' },
       ]},
-      { name: '自転車', short: '自転車', ko: true, tiers: [
+      { name: '自転車', short: '自転車', sp: true, ko: true, tiers: [
         { price: 900,  cond: '18インチ以上', btn: '18インチ以上' },
         { price: 1300, cond: '電動', btn: '電動自転車', label: '電動自転車' },
       ]},
@@ -1045,7 +1045,7 @@ const ABBR = {
 };
 // 机・自転車・ソファーベッドは例外：机は袖なし＝つ・片袖＝片袖・両袖＝両袖、自転車はふつう＝自・電動＝電、ソファーベッド＝ソベ、折り畳みベッド＝折
 const BY_COND = { '机': { '袖なし': 'つ', '片袖': '片袖', '両袖': '両袖', '製図机': '製', 'PC机': 'PC机' }, '自転車': { '18インチ以上': '自', '電動': '電' }, 'ソファー': { 'ソファーベッド': 'ソベ' }, 'リクライニングソファ': { '一人用': '電そ', '二人用': '電ソ' }, 'ベッド': { '折り畳み': '折', 'ベビー': 'ﾍﾞﾍﾞ' } };
-const KAI = e => (e.kai ? '（解）' : '') + (e.ko ? '（子）' : ''); // 解体済・子供用の印
+const KAI = e => (e.kai ? '（解）' : '') + (e.ko ? '（子）' : '') + (e.sp ? '（スポ）' : ''); // 解体済・子供用・スポーツ（ロード・クロス。軽い）の印
 // カタカナが5文字以上の略は、半角にする（ガ→ｶﾞ、ー→ｰ）
 const toHalf = t => t.replace(/[ァ-ヶー]/g, c => {
   if (c === 'ー') return 'ｰ';
@@ -1058,7 +1058,7 @@ const toHalf = t => t.replace(/[ァ-ヶー]/g, c => {
 });
 const halfIfLong = t => ((t.match(/[ァ-ヶー]/g) || []).length >= 5 ? toHalf(t) : t);
 function abbr(e) {
-  if (e.ko) return '（自）' + (e.kai ? '（解）' : ''); // 子供用の自転車は900円と同じ丸かっこ
+  if (e.ko) return '（自）' + (e.kai ? '（解）' : '') + (e.sp ? '（スポ）' : ''); // 子供用の自転車は900円と同じ丸かっこ
   return halfIfLong(abbr0(e)) + KAI(e);
 }
 function abbr0(e) {
@@ -1133,7 +1133,7 @@ function buildButtons() {
   // 上の7つ（ベッドマット〜自転車）は今まで通りのカード。よく使うので、形も変えない
   const card = (it, gi, ii) =>
       `<div class="item${it.fold ? ' fold open' : ''}">
-        ${it.title === '' ? '' : `<div class="item-name"><span>${it.fold ? it.title : it.title || it.name}${it.kinds ? `<button class="kind" data-kind="${gi}-${ii}" data-label="${it.short}" data-value="">${it.short}</button>` : ''}${it.kai ? `<button class="kai" data-kai="${gi}-${ii}">解体済</button>` : ''}${it.ko ? `<button class="kai" data-kai="${gi}-${ii}" data-flag="ko">子</button>` : ''}</span></div>`}
+        ${it.title === '' ? '' : `<div class="item-name"><span>${it.fold ? it.title : it.title || it.name}${it.kinds ? `<button class="kind" data-kind="${gi}-${ii}" data-label="${it.short}" data-value="">${it.short}</button>` : ''}${it.kai ? `<button class="kai" data-kai="${gi}-${ii}">解体済</button>` : ''}${it.sp ? `<button class="kai" data-kai="${gi}-${ii}" data-flag="sp">スポーツ</button>` : ''}${it.ko ? `<button class="kai" data-kai="${gi}-${ii}" data-flag="ko">子</button>` : ''}</span></div>`}
         ${it.free ? `<input class="free" data-free="${gi}-${ii}" type="text" placeholder="${it.kinds ? '種類に無い時は、品目の名前' : '品目の名前'}" autocomplete="off">` : ''}
         ${it.kinds && it.fold ? `<div class="kind-pop inline" data-pop="${gi}-${ii}">${it.kinds.map(k =>
           `<button data-pick="${k}">${k}</button>`).join('')}</div>` : it.kinds ? `<div class="kind-pop" data-pop="${gi}-${ii}">${['', ...it.kinds].map(k =>
