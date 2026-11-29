@@ -1030,7 +1030,7 @@ const ABBR = {
   'タンス': { k: 'タ', h: 'た' }, 'チェスト': { k: 'チ', h: 'ち' }, '食器棚': { k: 'タ', h: 'た' }, // 食器棚＝茶箪笥なのでタンス
   '本棚': { k: '本', h: 'ほ' }, 'スチール棚': { k: 'ス', h: 'す' }, '飾り棚': { k: '飾', h: '（飾）' }, '戸棚': { k: '戸', h: '（戸）' }, '棚': { k: '棚', h: '（棚）' }, '流し台': { k: '流', h: '（流）' }, '突っ張り棚': { k: '突', h: '（突）' }, 'テレビ台': { k: 'テレ', h: 'てれ' },
   'リビングボード': { k: 'リ', h: 'り' }, '調理台': { k: '調', h: '（調）' }, 'キャビネット': { k: 'キャ', h: 'きゃ' },
-  'カラーボックス': { k: 'カ', h: 'か' }, '下駄箱': { k: '下', h: '（下）' }, '鏡台': { k: '鏡', h: '（鏡）' }, '物置': { k: '物', h: 'も' },
+  'カラーボックス': { k: 'カ', h: 'か' }, '下駄箱': { k: '下', h: '（下）' }, '鏡台': { k: '鏡', h: '（鏡）' }, '物置': { k: '物置', h: 'ものおき' },
   'ロッカー': { k: 'ロ', h: 'ろ' }, 'コンテナ': { k: 'コ', h: 'こ' }, '脇机': { k: '脇', h: '（脇）' }, 'ペット小屋': { k: 'ペ', h: 'ぺ' },
   'ラック': { k: 'ラ', h: 'ら' }, 'PC机': { k: 'PC', h: '（PC）' }, '仏壇': { k: '仏', h: '（仏）' }, '収納ボックス': { k: '収', h: '（収）' }, 'オーディオラック': { k: 'オーディオラック', h: '（オーディオラック）' }, // 略は品名そのまま（半角になる）。900円は丸かっこ
   'マッサージ機': { k: 'マ', h: 'ま' },
@@ -1495,7 +1495,7 @@ document.addEventListener('click', e => {
     const nb = { name: t.name || it.name, cond: t.cond, short: it.short, ...(kind && { kind }), ...(free && { free }), s: targetS() };
     const pv = document.getElementById('bigPlace').value.trim(); // 場所の欄に打ってあれば、この現場の分に付ける
     const pk = placeKey(); let lk = lockMem.delete(pk); // 登録前に固定していたら、登録した現場の大物に引き継ぐ
-    change(() => { const L = cur().bigs; const ph = L.find(x => x.empty && x.s === nb.s); if (ph) { L.splice(L.indexOf(ph), 1); if (ph.plock) lk = true; } L.push(nb); if (pv) L.forEach(x => { if (x.s === nb.s) x.place = pv; if (lk && x.s === nb.s) x.plock = true; }); });
+    change(() => { const L = cur().bigs; const ph = L.find(x => x.empty && x.s === nb.s); if (ph) { L.splice(L.indexOf(ph), 1, nb); if (ph.plock) lk = true; } else { const at = L.findLastIndex(x => x.s === nb.s); if (at >= 0) L.splice(at + 1, 0, nb); else L.push(nb); } // 現場の位置はそのまま（末尾に足すと、直した現場が一番下に行く） if (pv) L.forEach(x => { if (x.s === nb.s) x.place = pv; if (lk && x.s === nb.s) x.plock = true; }); });
     buzz();
   } else if (b.dataset.kai) {
     // いまの現場で最後に登録したその品目を、解体済（子供用）にする／戻す。まだ無ければ震える
