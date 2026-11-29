@@ -1495,7 +1495,8 @@ document.addEventListener('click', e => {
     const nb = { name: t.name || it.name, cond: t.cond, short: it.short, ...(kind && { kind }), ...(free && { free }), s: targetS() };
     const pv = document.getElementById('bigPlace').value.trim(); // 場所の欄に打ってあれば、この現場の分に付ける
     const pk = placeKey(); let lk = lockMem.delete(pk); // 登録前に固定していたら、登録した現場の大物に引き継ぐ
-    change(() => { const L = cur().bigs; const ph = L.find(x => x.empty && x.s === nb.s); if (ph) { L.splice(L.indexOf(ph), 1, nb); if (ph.plock) lk = true; } else { const at = L.findLastIndex(x => x.s === nb.s); if (at >= 0) L.splice(at + 1, 0, nb); else L.push(nb); } // 現場の位置はそのまま（末尾に足すと、直した現場が一番下に行く） if (pv) L.forEach(x => { if (x.s === nb.s) x.place = pv; if (lk && x.s === nb.s) x.plock = true; }); });
+    // 現場の位置はそのまま（末尾に足すと、直した現場が一番下に行く）
+    change(() => { const L = cur().bigs; const ph = L.find(x => x.empty && x.s === nb.s); if (ph) { L.splice(L.indexOf(ph), 1, nb); if (ph.plock) lk = true; } else { const at = L.findLastIndex(x => x.s === nb.s); if (at >= 0) L.splice(at + 1, 0, nb); else L.push(nb); } if (pv) L.forEach(x => { if (x.s === nb.s) x.place = pv; if (lk && x.s === nb.s) x.plock = true; }); });
     buzz();
   } else if (b.dataset.kai) {
     // いまの現場で最後に登録したその品目を、解体済（子供用）にする／戻す。まだ無ければ震える
