@@ -2227,14 +2227,27 @@ let drag = null, press = null, dragged = false;
 function startDrag(el, y) {
   const els = [...bigListEl.children];
   const mids = els.map(x => { const r = x.getBoundingClientRect(); return (r.top + r.bottom) / 2; });
-  drag = { el, els, mids, from: els.indexOf(el), to: els.indexOf(el), y0: y, h: el.offsetHeight + 8 };
+  drag = { el, els, mids, from: els.indexOf(el), to: els.indexOf(el), y0: y, h: el.offsetHeight + 8, sc0: bigListEl.scrollTop, y: y };
+  autoScroll();
   el.classList.add('lift');
   els.forEach(x => x !== el && x.classList.add('shift'));
   daiSw = null; // つかんだ指では台を移らない
   buzz();
 }
+// つかんだまま一覧の上端・下端に寄せると、その方向に自動でスクロールする（端に近いほど速い）
+function autoScroll() {
+  if (!drag) return;
+  const r = bigListEl.getBoundingClientRect(), edge = 80, y = drag.y;
+  let v = 0;
+  if (y < r.top + edge) v = -Math.ceil(14 * Math.min(1, (r.top + edge - y) / edge));
+  else if (y > r.bottom - edge) v = Math.ceil(14 * Math.min(1, (y - (r.bottom - edge)) / edge));
+  if (v) { const b = bigListEl.scrollTop; bigListEl.scrollTop = b + v; if (bigListEl.scrollTop !== b) moveDrag(y); }
+  requestAnimationFrame(autoScroll);
+}
 function moveDrag(y) {
   const { el, els, mids, from, h } = drag;
+  drag.y = y;
+  y += bigListEl.scrollTop - drag.sc0; // スクロールした分も、指が動いたのと同じに数える
   // 並びの外（最初より前・最後より後ろ）には動かさない
   const dy = Math.max(mids[0] - mids[from], Math.min(mids[els.length - 1] - mids[from], y - drag.y0));
   el.style.transform = `translateY(${dy}px)`;
