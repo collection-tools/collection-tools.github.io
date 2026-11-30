@@ -10,6 +10,15 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
 <title>収集</title>
+<style>
+/* 起動中のくるくる：8つの点が円に並んで、明るいところが回る。中身が描けたら消す */
+#boot { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: #fff; transition: opacity .2s; }
+#boot.off { opacity: 0; pointer-events: none; }
+#boot .sp { position: relative; width: 44px; height: 44px; }
+#boot i { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #1a1a1a;
+  transform: rotate(calc(var(--i) * 45deg)) translateY(-18px); opacity: .15; animation: bootDot .8s linear infinite; animation-delay: calc(var(--i) * .1s - .8s); }
+@keyframes bootDot { 0% { opacity: 1; } 100% { opacity: .15; } }
+</style>
 <meta name="description" content="&#8203;">
 <meta property="og:title" content="収集">
 <meta property="og:description" content="&#8203;">
@@ -556,6 +565,7 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
 </style>
 </head>
 <body>
+<div id="boot"><div class="sp"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i></div></div>
 
 <header>
   <button class="burger" id="burger" aria-label="料金表">☰</button>
@@ -2441,6 +2451,7 @@ load();
 buildButtons();
 render();
 renderPad();
+{ const bt = document.getElementById('boot'); bt.classList.add('off'); setTimeout(() => bt.remove(), 250); } // 描けたので、起動中のくるくるを消す
 
 subscribe();
 if ('serviceWorker' in navigator) {
