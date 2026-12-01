@@ -266,6 +266,7 @@ main > section { flex: 1; min-height: 0; display: flex; flex-direction: column; 
 .neq > .tbtn, .neq > .tsplit { flex: 1 1 auto; }
 .tsplit > .tbtn { flex: 1 1 auto; } /* 文字の幅を基準に、残りを同じだけ分ける＝どのボタンも左右の余白が等しい */
 .prow .free { margin-top: 8px; }
+.prow.bare .free { margin-top: 0; }
 .prow .kind-pop.inline { margin: 8px 0 0; }
 .tiers { display: grid; gap: 6px; }
 .tbtn {
@@ -1203,9 +1204,11 @@ function restHTML() {
   const rowCards = rows.map(({ it, ii, tis, title }) => {
     const long = it.kinds || it.free || tis.length > 3; // 種類・名前の欄があるか、値段が4つなら、ボタンは名前の下の段に
     const btns = tis.map(x => yenBtn(ii, x)).join('');
-    return `<div class="item prow">
-      <div class="prow-line"><span class="prow-name">${title}${it.kinds ? `<button class="kind" data-kind="${gi}-${ii}" data-label="${it.short}" data-value="">${it.short}</button>` : ''}</span>${long ? '' : `<span class="prow-btns" style="grid-template-columns:repeat(${tis.length},1fr)">${btns}</span>`}</div>
-      ${it.free ? `<input class="free" data-free="${gi}-${ii}" type="text" placeholder="${it.kinds ? '種類に無い時は、品目の名前' : '品目の名前'}" autocomplete="off">` : ''}
+    // その他（種類なしで名前を打つもの）は見出しを出さず、欄のプレースホルダーに名前を入れる。1行浮く
+    const bare = it.free && !it.kinds;
+    return `<div class="item prow${bare ? ' bare' : ''}">
+      ${bare ? '' : `<div class="prow-line"><span class="prow-name">${title}${it.kinds ? `<button class="kind" data-kind="${gi}-${ii}" data-label="${it.short}" data-value="">${it.short}</button>` : ''}</span>${long ? '' : `<span class="prow-btns" style="grid-template-columns:repeat(${tis.length},1fr)">${btns}</span>`}</div>`}
+      ${it.free ? `<input class="free" data-free="${gi}-${ii}" type="text" placeholder="${it.kinds ? '種類に無い時は、品目の名前' : bare ? `${title}（品目の名前）` : '品目の名前'}" autocomplete="off">` : ''}
       ${it.kinds ? `<div class="kind-pop" data-pop="${gi}-${ii}">${['', ...it.kinds].map(k => `<button data-pick="${k}"${k ? '' : ' class="on"'}>${k || it.short}</button>`).join('')}</div>` : ''}
       ${long ? `<div class="prow-btns prow-under" style="grid-template-columns:repeat(${tis.length},1fr)">${btns}</div>` : ''}
     </div>`;
