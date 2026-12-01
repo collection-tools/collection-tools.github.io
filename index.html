@@ -458,7 +458,10 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
 /* 右端のスクロールバー。iPhoneの標準のは動かした時しか出ないので、いつも出しておく */
 .vbar { position: absolute; right: 3px; width: 4px; border-radius: 2px; pointer-events: none; }
 .vbar[hidden] { display: none; }
-.vbar i { position: absolute; left: 0; right: 0; border-radius: 2px; background: var(--text2); opacity: .45; }
+.vbar i { position: absolute; left: 0; right: 0; border-radius: 2px; background: var(--text2); opacity: .45; pointer-events: auto; touch-action: none; transition: left .1s, opacity .1s; }
+/* つまみは掴める。見た目は細いまま、指の当たる所だけ左へ広げる */
+.vbar i::before { content: ''; position: absolute; top: -8px; bottom: -8px; left: -18px; right: -3px; }
+.vbar.grab i { left: -3px; opacity: .8; }
 #bigSheet.in-l > * { animation: siteInL .18s ease-out; }
 #bigSheet.in-r > * { animation: siteInR .18s ease-out; }
 .big-top h1 { flex: none !important; }
@@ -1944,6 +1947,18 @@ function syncBar(body, bar) {
   const sheet = document.getElementById('bigSheet');
   const f = () => { syncBar(body, bar); sheet.classList.toggle('scrolled', body.scrollTop > 0); };
   body.addEventListener('scroll', f, { passive: true });
+  // つまみを掴んで上下に動かすと、その分だけ中身が動く
+  const th = bar.firstElementChild; let gy = null, g0 = 0;
+  th.addEventListener('pointerdown', e => { gy = e.clientY; g0 = body.scrollTop; th.setPointerCapture(e.pointerId); bar.classList.add('grab'); e.preventDefault(); });
+  th.addEventListener('pointermove', e => {
+    if (gy === null) return;
+    const room = bar.clientHeight - th.offsetHeight;
+    if (room > 0) body.scrollTop = g0 + (e.clientY - gy) * (body.scrollHeight - body.clientHeight) / room;
+  });
+  const end = () => { gy = null; bar.classList.remove('grab'); };
+  th.addEventListener('pointerup', end); th.addEventListener('pointercancel', end);
+  // 掴んでいる指は、左右に払う（現場送り）やボタンの光りに渡さない
+  ['touchstart', 'touchmove', 'touchend'].forEach(t => th.addEventListener(t, e => { e.stopPropagation(); if (t === 'touchmove') e.preventDefault(); }, { passive: false }));
   new ResizeObserver(f).observe(body); new ResizeObserver(f).observe(document.getElementById('groups'));
 })();
 function slideSite(dir) {
