@@ -827,6 +827,7 @@ const newDay = () => ({ date: today(), cur: 0, dais: Array.from({ length: DAIS }
 
 let state;
 // 1つ戻す：変える前の状態を積んでおく
+let freshFor = { key: null, fresh: false }; // 大物登録を開いた時に、その現場がまだ空だったか（閉じるまで「新規」を保つ）
 let history = [];
 let redo = [], redoing = false; // 進む：1つ戻すで取り消した変更。新しく何か変えたら空にする
 function snap() { history.push(JSON.stringify(state)); if (history.length > 50) history.shift(); }
@@ -999,9 +1000,12 @@ function render() {
   // 「次」と「閉じる」は並べて出す。次は、仮置きがある時だけ押せる（閉じずに次の現場へ）
   document.getElementById('bigNext').disabled = !(editS == null && cur().bigs.some(b => b.s === targetS()));
   const lbl = document.getElementById('bigPlaceLbl'), lt = bp.value.trim();
-  lbl.hidden = !(locked && lt); lbl.textContent = lt;
-  // まだ何も登録していない現場は「新規」（大物登録の中だけ。一覧には出さない）
-  document.getElementById('bigNewLbl').hidden = editS != null || dai.bigs.some(b => b.s === ts);
+  // 見出しの札：場所を登録するまでは「新規」。閉じるまで（大物を足しても）新規のまま。
+  // 場所を登録せずに閉じて、開き直したり直したりする時は、空っぽの札を出す（場所が未登録の目印）
+  if (freshFor.key !== pk) freshFor = { key: pk, fresh: editS == null && !dai.bigs.some(b => b.s === ts) };
+  const placed = locked && lt, asNew = !placed && freshFor.fresh;
+  lbl.hidden = !(placed || !asNew); lbl.textContent = placed ? lt : '';
+  document.getElementById('bigNewLbl').hidden = !asNew;
   const labels = new Map();
   const now = dai.bigs.filter(b => b.s === ts && !b.empty); // 場所だけの空のカード（empty）は札に数えない
   for (const b of now) labels.set(bigLabel(b), (labels.get(bigLabel(b)) || 0) + 1);
@@ -2112,6 +2116,7 @@ function closeKindPops() {
 
 // メニュー（左から）とテンキー・大物（下から）を開け閉めする
 function openPanel(id) {
+  if (id === 'bigSheet') freshFor = { key: null, fresh: false };
   // ロック中は、中身を変える画面（電卓・テンキー・総量・大物登録・場所）を開かない。台の行き来・料金表・ルームは開ける
   if (lockOn && ['calcSheet', 'padSheet', 'bigSheet', 'placeSheet'].includes(id)) { lockBlock(); return; }
   closeAll();
@@ -2125,6 +2130,7 @@ function openPanel(id) {
 // 電卓の中のテンキーは電卓の上に重ねて開く。閉じたら電卓だけが残る
 let backToCalc = false;
 function closeAll() {
+  freshFor = { key: null, fresh: false };
   closeTmenus();
   closeLog();
   padBack();
