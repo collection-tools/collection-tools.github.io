@@ -275,11 +275,10 @@ main > section { flex: 1; min-height: 0; display: flex; flex-direction: column; 
 }
 .tbtn { position: relative; }
 .tbtn.has { background: #e6e6e4; color: #b4b4b0; border-color: #e6e6e4; }
-/* ×n は、ボタンのまん中に置く。幅を決めた箱の左に寄せて、数字が変わっても「×」は1pxも動かさない（一桁のあいだ。二桁はてきとう） */
+/* ×n は、全体をボタンのまん中に置く。数字の幅を揃えてあるので、一桁のあいだは×も数字も1pxも動かない（二桁はてきとう） */
 .tbtn.has::after {
-  content: attr(data-n); position: absolute; inset: 0; margin: auto; width: 1.32em; height: 1.2em; line-height: 1.2em;
-  display: block; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums;
-  font-size: 22px; font-weight: 800; color: var(--text);
+  content: attr(data-n); position: absolute; inset: 0; display: grid; place-items: center; white-space: nowrap;
+  font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 800; color: var(--text);
 }
 /* 登録済み（×n）のボタンは、右の端に薄い赤の丸い「−」が出る。押すと1つ減る（仮置きの✕と同じ）。それ以外は今まで通り＋1 */
 .tbtn .tm { display: none; position: absolute; right: 5px; top: 50%; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%; background: #f6d4d2; color: #c0392b; place-items: center; font-style: normal; font-size: 18px; font-weight: 800; line-height: 1; pointer-events: none; }
