@@ -279,6 +279,11 @@ main > section { flex: 1; min-height: 0; display: flex; flex-direction: column; 
   content: attr(data-n); position: absolute; inset: 0; display: grid; place-items: center;
   font-size: 22px; font-weight: 800; color: var(--text);
 }
+/* 登録済み（×n）のボタンは、左の端が「−」（1つ減らす）、それ以外は今まで通り＋1。印は見た目だけ */
+.tbtn .tm, .tbtn .tp { display: none; position: absolute; top: 0; bottom: 0; width: 30%; place-items: center; font-style: normal; font-size: 22px; font-weight: 800; color: var(--text); pointer-events: none; }
+.tbtn .tm { left: 0; } .tbtn .tp { right: 0; }
+.tbtn.has .tm, .tbtn.has .tp { display: grid; }
+.tbtn.mad .tm, .tbtn.mad .tp { display: none; }
 .tbtn .p { display: block; font-size: 15px; font-weight: 700; padding: 2px 0; white-space: nowrap; letter-spacing: -0.02em; }
 .block-title { font-size: 18px; font-weight: 800; margin: 24px 2px 10px; padding-top: 14px; border-top: 1px solid var(--border); }
 
@@ -1167,6 +1172,7 @@ function buildButtons() {
   document.getElementById('groups').innerHTML = GROUPS.map((g, gi) =>
     `<section>${g.items.slice(0, MAIN_ITEMS).map((it, ii) => card(it, gi, ii)).join('')}</section>`
   ).join('') + restHTML();
+  document.querySelectorAll('#groups [data-tier]').forEach(el => { if (!el.closest('.tmenu')) el.insertAdjacentHTML('beforeend', '<i class="tm">−</i><i class="tp">+</i>'); });
 }
 // 自転車より下（たまに使うもの）は2つの形だけ
 //  ・名前で値段が決まるもの：品名のボタンを1枚にまとめて、仲間ごとに1行（NAME_ROWS）
@@ -1514,6 +1520,14 @@ document.addEventListener('click', e => {
     // 押したらその場でこの台に登録。点数とは関係ない
     const [gi, ii, ti] = b.dataset.tier.split('-').map(Number);
     const it = GROUPS[gi].items[ii], t = it.tiers[ti];
+    // 登録済みのボタンの左の端（−の所）を押したら、いまの現場のその分を1つ減らす（数え方は×nと同じ）
+    const rc = b.getBoundingClientRect();
+    if (b.classList.contains('has') && e.clientX < rc.left + rc.width * 0.3) {
+      const kb = it.kinds && !t.name ? document.querySelector(`[data-kind="${gi}-${ii}"]`) : null, kv = kb ? kb.dataset.value || '' : '';
+      const l = cur().bigs, i = l.findLastIndex(x => x.s === targetS() && !x.empty && x.name === (t.name || it.name) && x.cond === t.cond && (x.kind || '') === kv);
+      if (i >= 0) { change(() => l.splice(i, 1)); buzz(); }
+      return;
+    }
     const free = it.free ? document.querySelector(`[data-free="${gi}-${ii}"]`).value.trim() : '';
     const kind = it.kinds && !t.name && !free ? document.querySelector(`[data-kind="${gi}-${ii}"]`).dataset.value : '';
     const nb = { name: t.name || it.name, cond: t.cond, short: it.short, ...(kind && { kind }), ...(free && { free }), s: targetS() };
