@@ -308,6 +308,14 @@ main > section { flex: 1; min-height: 0; display: flex; flex-direction: column; 
 }
 .done-btn { min-width: 64px; }
 .hero-btns { display: flex; gap: 8px; }
+/* 「ひく」の間だけ、件数・時計・済の代わりに、ひいたポイントの移し先を2段で出す */
+.sub-dests { display: none; position: absolute; top: 14px; right: 10px; grid-template-columns: repeat(2, 54px); gap: 6px; }
+.sub-dests.five { grid-template-columns: repeat(3, 54px); }
+.hero.subbing .hero-side { display: none; }
+.hero.subbing .sub-dests { display: grid; }
+.dest { border: 1px solid color-mix(in srgb, var(--red) 25%, transparent); background: color-mix(in srgb, var(--red) 9%, var(--card)); color: var(--red); border-radius: 10px;
+  padding: 8px 0; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; white-space: nowrap; }
+.dest.on { background: color-mix(in srgb, var(--red) 28%, var(--card)); border-color: var(--red); }
 .log-btn { display: flex; align-items: center; justify-content: center; padding: 5px 10px; }
 .log-btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 /* 足したポイントの記録：時計を押すと、カードの下に縦に並べて出す（新しい順。上が最新）。外を押すと閉じる */
@@ -628,6 +636,7 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
   <div class="sheet-body" id="calcBody">
     <div class="hero">
       <div class="hero-label"><span id="heroLabel"></span><span class="hero-side"><span id="heroCount"></span><span class="hero-btns"><button class="sites-btn log-btn" id="logBtn" aria-label="足したポイントの記録" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button><button class="sites-btn done-btn" id="doneBtn" aria-pressed="false">済</button></span></span></div>
+      <div class="sub-dests" id="subDests"></div>
       <div class="pts-pop" id="ptsPop"></div>
       <div class="hero-row"><div class="hero-amount" id="heroAmount"></div><button class="sub-btn" id="subBtn" aria-pressed="false">ひく</button></div>
     </div>
@@ -883,57 +892,6 @@ function autoDai(st = state) {
   const empty = st.dais.map((d, i) => sum(d) ? -1 : i).filter(i => i >= 0);
   const rest = st.goal * 100 - st.dais.reduce((a, d) => a + sum(d), 0);
   return empty.length === 1 && rest > 0 ? empty[0] : -1;
-}
-// 3台目と4台目の連動：総量があって5台とも埋まっている時、台の点数を打ち直して変えたら、もう片方が逆に動く（合計を保つ）。「移す」とは別
-// 連動する相手の台を返す（連動しない時は -1）
-function linkOf() {
-  if (!state.goal || (state.cur !== 2 && state.cur !== 3)) return -1;
-  if (!state.dais.every(d => sum(d) > 0)) return -1;
-  const o = state.cur === 2 ? 3 : 2;
-  return state.dais[o].done ? -1 : o; // 相手が済なら動かさない
-}
-// 今の台の点数が delta（円）変わる時、相手の台を動かして、5台の合計をちょうど総量に合わせる（残りが0になる）。
-// 相手が0未満・999超になるなら動かせない（false）
-const linkTo = delta => {
-  const o = linkOf();
-  const others = state.dais.reduce((a, d, i) => i === state.cur || i === o ? a : a + sum(d), 0);
-  return { o, to: state.goal * 100 - others - (sum(cur()) + delta) };
-};
-// 減らした時は、どの台も別の台へ回さず総量の残りに戻す（連動しない）
-function linkOK(delta) {
-  if (delta < 0) return true;
-  const { o, to } = linkTo(delta);
-  return o < 0 || (to >= 0 && to <= 99900);
-}
-function linkMove(delta) {
-  if (delta < 0) {
-    // 残りを自動で見せている別の台があれば、その数字で確定しておく（減らした分がその台に乗らず、残りに出る）
-    const a = autoDai();
-    if (a >= 0 && a !== state.cur) state.dais[a].pts = [val(a)];
-    return true;
-  }
-  const { o, to } = linkTo(delta);
-  if (o < 0) return true;
-  if (to < 0 || to > 99900) return false;
-  state.dais[o].pts = to ? [to] : [];
-  return true;
-}
-// 5台とも埋まっている時に、1・2・5台目や総量を変えて合計がずれたら、4台目が残りを引き取る（無理なら3台目）。
-// 3・4台目を触った時は連動（linkMove）で合っているので何もしない。いま触っている台は動かさない
-function absorbRest(a) {
-  if (!state.goal || !state.dais.every(d => sum(d) > 0)) return;
-  const total = state.dais.reduce((x, d) => x + sum(d), 0);
-  const before = a.dais.reduce((x, d) => x + sum(d), 0);
-  if (total === before && (a.goal || 0) === state.goal) return; // 点数も総量も変えていない（大物だけ等）
-  // 減らした分は残りに戻す（4台目・3台目に引き取らせない）。前に残りを自動で見せていた台があれば、その分も前の合計に入れて比べる
-  if (total < (autoDai(a) >= 0 ? a.goal * 100 : before)) return;
-  const rest = state.goal * 100 - total;
-  if (!rest) return;
-  for (const o of [3, 2]) {
-    if (o === state.cur || state.dais[o].done) continue;
-    const to = sum(state.dais[o]) + rest;
-    if (to > 0 && to <= 99900) { state.dais[o].pts = [to]; return; }
-  }
 }
 // 台の点数（自明な台は残り）
 function val(i) {
@@ -1320,8 +1278,7 @@ function change(fn) {
   if (state.date !== today()) { state.date = today(); history = []; redo = []; }
   if (!redoing) redo = [];
   snap(); const before = history[history.length - 1]; fn();
-  absorbRest(JSON.parse(before));
-  // 済の台は金額を動かさない（打つ・ひく・移す・連動・残りの引き取り、どれでも）。動いたら、やらなかったことにして震える
+  // 済の台は金額を動かさない（打つ・ひく・移す、どれでも）。動いたら、やらなかったことにして震える
   const b0 = JSON.parse(before);
   // 残りを自動で見せていた台を、見せていた数字のまま確定しただけなら動いたことにしない
   const ba = autoDai(b0), bv = ba >= 0 ? b0.goal * 100 - b0.dais.reduce((x, d) => x + sum(d), 0) : 0;
@@ -1516,8 +1473,8 @@ document.addEventListener('click', e => {
     padPress(b.dataset.key);
   } else if (b.dataset.price) {
     if (subMode) { if (!subPts(+b.dataset.price)) { shakeNg(b); return; } buzz(); return; }
-    if (over999(+b.dataset.price) || !linkOK(+b.dataset.price)) { shakeNg(b); return; }
-    change(() => { fixAuto(); linkMove(+b.dataset.price); cur().pts.push(+b.dataset.price); }); buzz();
+    if (over999(+b.dataset.price)) { shakeNg(b); return; }
+    change(() => { fixAuto(); cur().pts.push(+b.dataset.price); }); buzz();
   } else if (b.dataset.tier) {
     if (lockBlock(b)) return;
     // 押したらその場でこの台に登録。点数とは関係ない
@@ -1639,28 +1596,56 @@ const moveTargets = () => state.dais.map((_, i) => i).filter(i => i !== state.cu
 // テンキーの画面を、今の padMode に合わせて組み直す
 // 「ひく」モード：入れると、チップや電卓の数字が足す代わりに今の台から引かれる（もう一度押すまで続く）
 let subMode = false;
+let subDest = 'rest'; // ひいたポイントの移し先：'rest'＝残りへ、数字＝その台へ。「ひく」を入れるたびに残りへ戻す
+// 移し先：残りと、今の台以外の1〜4台目（5台目を見ている時は1〜4台目）
+const subTargets = () => state.dais.map((_, i) => i).filter(i => i !== state.cur && i !== 4 || (state.cur === 4 && i < 4));
 function paintSub() {
   const sb = document.getElementById('subBtn');
   sb.classList.toggle('on', subMode);
   sb.setAttribute('aria-pressed', subMode);
+  document.querySelector('#calcSheet .hero').classList.toggle('subbing', subMode);
+  const dests = [['rest', '残りへ'], ...subTargets().map(i => [i, `${i + 1}台目へ`])];
+  const box = document.getElementById('subDests');
+  box.classList.toggle('five', dests.length > 4);
+  box.innerHTML = dests.map(([k, t]) => `<button class="dest${k === subDest ? ' on' : ''}" data-dest="${k}">${t}</button>`).join('');
   if (padMode === 'add') {
     document.getElementById('padAddTx').textContent = subMode ? '－' : '＋';
     document.getElementById('padTitle').textContent = subMode ? '容積ポイントをひく' : '容積ポイントを打つ';
   }
 }
+document.getElementById('subDests').onclick = e => {
+  const b = e.target.closest('[data-dest]');
+  if (!b) return;
+  subDest = b.dataset.dest === 'rest' ? 'rest' : +b.dataset.dest;
+  paintSub(); document.getElementById('padAdd').classList.toggle('still', !padWillMove());
+};
 // 今の台の合計から yen 減らす。新しい分から順に削る（合計が合えばいい）。合計より多くは引けない
+// ひく：今の台から減らして、選んだ移し先（残り／ほかの台）へ回す。5台目の移し先は1〜4台目
+// 移し先に置けるか（今の台の合計より多くは引けない。移し先は999pまで）
+function subOK(yen) {
+  if (yen > val(state.cur)) return false;
+  return subDest === 'rest' || val(subDest) + yen <= 99900;
+}
 function subPts(yen) {
-  if (yen > val(state.cur) || !linkOK(-yen)) return false;
-  change(() => {
-    fixAuto(); linkMove(-yen);
+  if (!subOK(yen)) return false;
+  const dest = subDest;
+  return change(() => {
+    // 先に、ほかの台へ回す分と、残りを自動で見せている台の数字を押さえておく（今の台を減らすと残りが動くため）
+    const a = autoDai(), dv = dest === 'rest' ? 0 : val(dest);
+    fixAuto();
+    // 「残りへ」：残りを自動で見せている別の台があれば、その数字で確定しておく（減らした分がその台に乗らず、残りに出る）
+    if (dest === 'rest' && a >= 0 && a !== state.cur) state.dais[a].pts = [val(a)];
     const pts = cur().pts;
     let rest = yen;
     while (rest > 0 && pts.length) {
       const last = pts[pts.length - 1];
       if (last <= rest) { rest -= last; pts.pop(); } else { pts[pts.length - 1] = last - rest; rest = 0; }
     }
-  });
-  return true;
+    if (dest !== 'rest') {
+      const dp = state.dais[dest].pts;
+      if (dest === a) state.dais[dest].pts = [dv + yen]; else dp.push(yen); // 残りを見せていた台は、その数字に足して確定
+    }
+  }) !== false;
 }
 function setupPad() {
   const mv = padMode === 'move';
@@ -1709,10 +1694,10 @@ function padWillMove() {
   const n = +padVal, yen = n * 100;
   if (padMode === 'move') return !!yen && yen <= val(state.cur);
   if (padMode === 'goal') return n !== (state.goal || 0);
-  if (padMode === 'dai') return (yen !== val(state.cur) || state.cur === autoDai() || linkOf() >= 0) && linkOK(yen - sum(cur()));
+  if (padMode === 'dai') return yen !== val(state.cur) || state.cur === autoDai();
   if (!n) return false;
-  if (subMode) return yen <= val(state.cur) && linkOK(-yen);
-  return !over999(yen) && linkOK(yen);
+  if (subMode) return subOK(yen);
+  return !over999(yen);
 }
 // テンキーで打っている間の大きい数字。まだ何も打っていなければ、今の点数を薄く残しておく（消えたように見えないように）。打った1文字目から置きかわる
 function padAmount() {
@@ -1758,11 +1743,9 @@ document.getElementById('padAdd').onclick = () => {
   }
   if (padMode === 'dai') {
     // 打った数字をそのままこの台の点数にする（電卓で足した分は1つにまとまる）
-    // 自明な台（残り）は、同じ数字でも打てばその数字で確定する。3・4台目は相手が逆に動く
-    if (n * 100 !== val(state.cur) || state.cur === autoDai() || linkOf() >= 0) { // 3・4台目は同じ数字でも、残りを相手に寄せて合計を合わせる
-      const delta = n * 100 - sum(cur());
-      if (!linkOK(delta)) { shakeNg(document.getElementById('padAdd')); return; }
-      change(() => { linkMove(delta); cur().pts = n ? [n * 100] : []; });
+    // 自明な台（残り）は、同じ数字でも打てばその数字で確定する
+    if (n * 100 !== val(state.cur) || state.cur === autoDai()) {
+      change(() => { cur().pts = n ? [n * 100] : []; });
     }
     buzz(); closeAll(); return;
   }
@@ -1772,9 +1755,9 @@ document.getElementById('padAdd').onclick = () => {
     padVal = ''; renderPad();
     buzz(); closeAll(); return;
   }
-  if (over999(n * 100) || !linkOK(n * 100)) { shakeNg(document.getElementById('padAdd')); return; }
+  if (over999(n * 100)) { shakeNg(document.getElementById('padAdd')); return; }
   padVal = ''; renderPad();
-  change(() => { fixAuto(); linkMove(n * 100); cur().pts.push(n * 100); }); buzz();
+  change(() => { fixAuto(); cur().pts.push(n * 100); }); buzz();
   closeAll();
 };
 
@@ -1807,7 +1790,7 @@ document.addEventListener('pointerdown', e => {
 }, true);
 document.addEventListener('click', e => { if (logSwallow) { logSwallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
 document.getElementById('doneBtn').onclick = () => change(() => { const d = cur(); if (d.done) delete d.done; else { fixAuto(); d.done = true; } }); // 残りを自動で見せている台は、その数字で確定してから済にする
-document.getElementById('subBtn').onclick = () => { if (!subMode && lockBlock(document.getElementById('subBtn'))) return; subMode = !subMode; paintSub(); document.getElementById('padAdd').classList.toggle('still', !padWillMove()); };
+document.getElementById('subBtn').onclick = () => { if (!subMode && lockBlock(document.getElementById('subBtn'))) return; subMode = !subMode; subDest = 'rest'; paintSub(); document.getElementById('padAdd').classList.toggle('still', !padWillMove()); };
 // 電卓の大きい数字（スカウター）を押すと、料金のボタンの所がその場でテンキーに変わる。打った数字はスカウターに直に入る
 // 閉じる（もう一度スカウターを押す・閉じる・✕）と、打った数字がそのままこの台の点数になる。何も打たなければ変えない
 function padEl() { return document.querySelector('.pad'); }
@@ -1821,10 +1804,8 @@ function padBack() {
   const typed = padVal; padVal = '';
   if (typed === '') { render(); return; }
   const n = +typed;
-  if (n * 100 !== val(state.cur) || state.cur === autoDai() || linkOf() >= 0) {
-    const delta = n * 100 - sum(cur());
-    if (!linkOK(delta)) { render(); shakeNg(document.getElementById('heroAmount')); return; }
-    change(() => { linkMove(delta); cur().pts = n ? [n * 100] : []; });
+  if (n * 100 !== val(state.cur) || state.cur === autoDai()) {
+    change(() => { cur().pts = n ? [n * 100] : []; });
     buzz();
   } else render();
 }
@@ -1857,7 +1838,7 @@ function undoMoves() {
 }
 const putDai = (st, k, v) => { while (st.dais.length <= k) st.dais.push(newDai()); st.dais[k] = v ? JSON.parse(JSON.stringify(v)) : newDai(); };
 // 1つ戻す：いま見ている台の、最後の変更だけを戻す（ほかの台で後からした変更はそのまま。見ている台も動かさない）
-// その変更で一緒に動いた台（3・4台目の相手、残りの台、全てリセット）と総量も、その時の分だけ戻す
+// その変更で一緒に動いた台（ひいた先の台、残りの台、全てリセット）と総量も、その時の分だけ戻す
 document.getElementById('undo').onclick = () => {
   if (lockBlock()) return;
   const J = x => JSON.stringify(x), c = state.cur;
