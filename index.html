@@ -454,6 +454,10 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
 /* 左右に払うと、指には追従せず、次（前）の現場がその場で横から少し滑り込む。何も無い画面は挟まない */
 @keyframes siteInL { from { opacity: .45; transform: translateX(36px); } to { opacity: 1; transform: none; } }
 @keyframes siteInR { from { opacity: .45; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+/* 右端のスクロールバー。iPhoneの標準のは動かした時しか出ないので、いつも出しておく */
+.vbar { position: absolute; right: 3px; width: 4px; border-radius: 2px; pointer-events: none; }
+.vbar[hidden] { display: none; }
+.vbar i { position: absolute; left: 0; right: 0; border-radius: 2px; background: var(--text2); opacity: .45; }
 #bigSheet.in-l > * { animation: siteInL .18s ease-out; }
 #bigSheet.in-r > * { animation: siteInR .18s ease-out; }
 .big-top h1 { flex: none !important; }
@@ -668,6 +672,7 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
   <div class="sheet-body">
     <div id="groups"></div>
   </div>
+  <div class="vbar" id="bigBar" aria-hidden="true"><i></i></div>
   <!-- 仮置きと場所は、指が届く下にまとめる。左右に払うと前の現場・次の現場 -->
   <div class="big-foot"><div class="hero-big" id="siteBig"></div><div class="foot-row"><input id="bigPlace" type="text" autocomplete="off" enterkeyhint="done" placeholder="場所" aria-label="場所"><button class="ok place-ok" id="bigPlaceOk">登録</button></div><div class="foot-row foot-btns"><button class="ok" id="bigNext">次</button><button class="ok sub" id="bigDone">閉じる</button></div></div>
 </div>
@@ -1918,6 +1923,22 @@ function canGo(dir) {
   return to >= 0 && to <= maxS + 1;
 }
 // 指を左に払ったら（「次」を押したら）次の現場が右から、右に払ったら前の現場が左から、少しだけ滑り込む
+// 右端のスクロールバーを、中身の位置に合わせる。はみ出していない時は出さない
+function syncBar(body, bar) {
+  const sh = body.scrollHeight, ch = body.clientHeight;
+  if (sh <= ch + 1) { bar.hidden = true; return; }
+  bar.hidden = false;
+  const top = body.offsetTop + 6, track = ch - 12;
+  bar.style.top = top + 'px'; bar.style.height = track + 'px';
+  const h = Math.max(28, track * ch / sh), y = (track - h) * body.scrollTop / (sh - ch);
+  const t = bar.firstElementChild; t.style.height = h + 'px'; t.style.top = Math.min(track - h, Math.max(0, y)) + 'px';
+}
+(() => {
+  const body = document.querySelector('#bigSheet .sheet-body'), bar = document.getElementById('bigBar');
+  const f = () => syncBar(body, bar);
+  body.addEventListener('scroll', f, { passive: true });
+  new ResizeObserver(f).observe(body); new ResizeObserver(f).observe(document.getElementById('groups'));
+})();
 function slideSite(dir) {
   const sh = document.getElementById('bigSheet'), c = dir > 0 ? 'in-l' : 'in-r';
   sh.classList.remove('in-l', 'in-r'); void sh.offsetWidth; sh.classList.add(c);
