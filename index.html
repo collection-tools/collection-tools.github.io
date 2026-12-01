@@ -449,6 +449,7 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
 .sheet.center .sites { margin-bottom: 0; }
 .sheet-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 8px; }
 .sheet-head h1 { flex: 1; font-size: 17px; }
+.sheet-head h1 .per-dai { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--text2); }
 .sheet-head .ok {
   height: 44px; padding: 0 18px; border-radius: 10px; border: none; cursor: pointer;
   background: var(--accent); color: var(--on-accent); display: grid; place-items: center;
@@ -1690,7 +1691,11 @@ function setupPad() {
   }
   if (padMode === 'goal') {
     padVal = state.goal ? String(state.goal) : '';
-    document.getElementById('padTitle').textContent = '今日の総量';
+    // 見出しは「残り735p」。下に、まだ手をつけていない台（0pの台）で割った1台あたりを薄く小さく
+    const left = state.goal ? state.goal - state.dais.reduce((a, d, i) => a + val(i), 0) / 100 : null;
+    const zero = state.dais.filter((d, i) => !val(i)).length;
+    document.getElementById('padTitle').innerHTML = `残り${left == null ? '--' : left}p` +
+      (left != null && zero ? `<small class="per-dai">${Math.round(left / zero)}p/台</small>` : '');
     document.getElementById('padAddTx').textContent = '登録';
     document.getElementById('padAdd').style.fontSize = '20px';
     paintSub();
