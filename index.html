@@ -280,11 +280,8 @@ main > section { flex: 1; min-height: 0; display: flex; flex-direction: column; 
   content: attr(data-n); position: absolute; inset: 0; display: grid; place-items: center; white-space: nowrap;
   font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 800; color: var(--text);
 }
-/* 登録済み（×n）のボタンは、右の端に薄い赤の丸い「−」が出る。押すと1つ減る（仮置きの✕と同じ）。それ以外は今まで通り＋1 */
-.tbtn .tm { display: none; position: absolute; right: 5px; top: 50%; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%; background: #f6d4d2; color: #c0392b; place-items: center; font-style: normal; font-size: 18px; font-weight: 800; line-height: 1; pointer-events: none; }
-.tbtn.has .tm { display: grid; }
-.tbtn.mad .tm { display: none; }
-.tbtn.mpress .tm { background: #eba7a2; }
+/* 仮置きの札の右に、薄い赤の丸い「−」（押すと1つ減る）。✕の代わり */
+.tag .tm { display: inline-grid; flex: none; width: 24px; height: 24px; margin: -2px -6px -2px 6px; border-radius: 50%; background: #f6d4d2; color: #c0392b; place-items: center; vertical-align: middle; font-style: normal; font-size: 18px; font-weight: 800; line-height: 1; }
 .tbtn .p { display: block; font-size: 15px; font-weight: 700; padding: 2px 0; white-space: nowrap; letter-spacing: -0.02em; }
 .block-title { font-size: 18px; font-weight: 800; margin: 24px 2px 10px; padding-top: 14px; border-top: 1px solid var(--border); }
 
@@ -1010,7 +1007,7 @@ function render() {
   const now = dai.bigs.filter(b => b.s === ts && !b.empty); // 場所だけの空のカード（empty）は札に数えない
   for (const b of now) labels.set(bigLabel(b), (labels.get(bigLabel(b)) || 0) + 1);
   document.getElementById('siteBig').innerHTML = [...labels].map(([l, n]) =>
-    `<button class="tag pend" data-unbig="${l}">${l}×${n} ✕</button>`).join('');
+    `<button class="tag pend" data-unbig="${l}">${l}×${n}<i class="tm">−</i></button>`).join('');
   // 押したボタンはグレーにして、上から「×n」を重ねる（いまの現場の分を数える）
   // 箱物系のように種類を選ぶカードは、いま選んでいる種類（タンス・本棚など）の分だけ数える
   const counts = new Map();
@@ -1178,7 +1175,6 @@ function buildButtons() {
   document.getElementById('groups').innerHTML = GROUPS.map((g, gi) =>
     `<section>${g.items.slice(0, MAIN_ITEMS).map((it, ii) => card(it, gi, ii)).join('')}</section>`
   ).join('') + restHTML();
-  document.querySelectorAll('#groups [data-tier]').forEach(el => { if (!el.closest('.tmenu')) el.insertAdjacentHTML('beforeend', '<i class="tm">−</i>'); });
 }
 // 自転車より下（たまに使うもの）は2つの形だけ
 //  ・名前で値段が決まるもの：品名のボタンを1枚にまとめて、仲間ごとに1行（NAME_ROWS）
@@ -1526,14 +1522,6 @@ document.addEventListener('click', e => {
     // 押したらその場でこの台に登録。点数とは関係ない
     const [gi, ii, ti] = b.dataset.tier.split('-').map(Number);
     const it = GROUPS[gi].items[ii], t = it.tiers[ti];
-    // 登録済みのボタンの右の端（赤い−の所）を押したら、いまの現場のその分を1つ減らす（数え方は×nと同じ）
-    const rc = b.getBoundingClientRect();
-    if (b.classList.contains('has') && e.clientX > rc.right - 36) {
-      const kb = it.kinds && !t.name ? document.querySelector(`[data-kind="${gi}-${ii}"]`) : null, kv = kb ? kb.dataset.value || '' : '';
-      const l = cur().bigs, i = l.findLastIndex(x => x.s === targetS() && !x.empty && x.name === (t.name || it.name) && x.cond === t.cond && (x.kind || '') === kv);
-      if (i >= 0) { change(() => l.splice(i, 1)); buzz(); }
-      return;
-    }
     const free = it.free ? document.querySelector(`[data-free="${gi}-${ii}"]`).value.trim() : '';
     const kind = it.kinds && !t.name && !free ? document.querySelector(`[data-kind="${gi}-${ii}"]`).dataset.value : '';
     const nb = { name: t.name || it.name, cond: t.cond, short: it.short, ...(kind && { kind }), ...(free && { free }), s: targetS() };
@@ -2227,10 +2215,6 @@ document.querySelectorAll('.late-press').forEach(sh => {
     off();
     if (e.touches.length > 1) return;
     b = e.target.closest('.pbtn, .tbtn'); sx = e.touches[0].clientX; sy = e.touches[0].clientY;
-    // 登録済みのボタンの赤い−に置いた指は、ボタンを光らせない（−の丸だけ一瞬濃くする）
-    if (b && b.classList.contains('has') && sx > b.getBoundingClientRect().right - 36) {
-      const x = b; b = null; x.classList.add('mpress'); setTimeout(() => x.classList.remove('mpress'), 150); return;
-    }
     if (b) { const x = b; t = setTimeout(() => x.classList.add('press'), 100); }
   }, { passive: true });
   sh.addEventListener('touchmove', e => {
