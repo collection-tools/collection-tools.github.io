@@ -522,7 +522,7 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
 .combo-row .pbtn.open-pad { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 /* ===== v3：大物は点数と別に、台の中の1列で持つ（収集2と同じ） ===== */
-.big-top { display: flex; align-items: center; gap: 10px; }
+.big-top { display: flex; align-items: center; gap: 10px; min-height: 28px; } /* 「新規」の札が消えても段の高さを変えない（中身がずれないように） */
 .new-lbl[hidden] { display: none; }
 #bigPlace:read-only { -webkit-user-select: none; user-select: none; } /* 固定中は文字を選ばせない */
 #bigPlace { width: 100%; box-sizing: border-box; height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); padding: 0 12px; font: inherit; font-size: 16px; -webkit-user-select: text; user-select: text; }
