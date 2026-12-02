@@ -267,8 +267,7 @@ function drawMap(loc) {
       const cy = ln.y1 + (ln.y2-ln.y1)*t;
       const isHit = (loc.segIdx===si && loc.within===k);
       if (isHit){
-        cells += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6" fill="#3f6a96"><animate attributeName="r" values="6;9;6" dur="1.6s" repeatCount="indefinite"/></circle>`;
-        cells += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6" fill="none" stroke="#3f6a96" stroke-width="2"><animate attributeName="r" values="6;22" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.7;0" dur="1.6s" repeatCount="indefinite"/></circle>`;
+        cells += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="10" fill="#3f6a96"/>`; // 当たりのポストは大きい丸（点滅はやめた）
       } else {
         cells += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.5" fill="${isHitFace ? '#3f6a96' : '#a8a8a6'}"/>`;
       }
