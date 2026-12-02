@@ -2123,6 +2123,7 @@ function closeAll() {
     return;
   }
   backToCalc = false;
+  if (subMode) { subMode = false; subDest = 'rest'; paintSub(); } // 電卓を閉じたら、ひくも解除
   document.querySelectorAll('.kind').forEach(el => setKind(el, '')); // 箱物の種類も毎回選び直す
   document.querySelectorAll('.free').forEach(el => { el.value = ''; el.blur(); });
   closeKindPops();
