@@ -629,7 +629,7 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer">
   <div class="drawer-head">
-    <div class="dtabs"><button class="dtab on" id="tabPrice">料金表</button><button class="dtab" id="tabPost" aria-label="ポスト位置"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M3.5 6.5l7.2 6.3a2 2 0 0 0 2.6 0l7.2-6.3"/><path d="M3.8 18l6-5.6"/><path d="M20.2 18l-6-5.6"/></svg></button></div>
+    <div class="dtabs"><button class="dtab on" id="tabPrice">料金表</button><button class="dtab" id="tabPost" aria-label="ポスト位置"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M3.5 6.5l7.2 6.3a2 2 0 0 0 2.6 0l7.2-6.3"/><path d="M3.8 18l6-5.6"/><path d="M20.2 18l-6-5.6"/></svg></button><button class="dtab" id="tabManual" aria-label="マニュアル"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z"/><path d="M12 6.5v13"/></svg></button></div>
     <button class="burger" data-close aria-label="閉じる">✕</button>
   </div>
   <div class="dpane" id="panePrice">
@@ -637,6 +637,7 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
   <div class="pager-foot" id="pagerFoot"></div>
   </div>
   <div class="dpane" id="panePost" hidden></div>
+  <div class="dpane" id="paneManual" hidden></div>
 </aside>
 
 <!-- 金額登録：電卓。左上のテンキーボタンで、足すテンキーが開く -->
@@ -2138,20 +2139,26 @@ function closeAll() {
   document.querySelectorAll('.drawer.on, .sheet.on').forEach(el => el.classList.remove('on'));
   scrim.classList.remove('on'); document.body.classList.remove('lock');
 }
-// ドロワーのタブ：料金表とポスト位置。ポスト位置は最初に開いた時だけ読みこむ
-const panePost = document.getElementById('panePost');
-function drawerTab(post) {
-  document.getElementById('tabPrice').classList.toggle('on', !post);
-  document.getElementById('tabPost').classList.toggle('on', post);
-  document.getElementById('panePrice').hidden = post;
-  panePost.hidden = !post;
-  if (post && !panePost.firstChild) panePost.innerHTML = '<iframe src="postfinder.html" title="ポスト位置"></iframe>';
+// ドロワーのタブ：料金表・ポスト位置・マニュアル。ポスト位置とマニュアルは最初に開いた時だけ読みこむ
+// マニュアルは Firebase Hosting に置いてある（本拠地の shigoto/manual/build.sh が配信する。GitHubには置かない）
+const MANUAL_URL = 'https://shuushuu-mutsuki.web.app/nWa269ClXhA07cML6l1ryGmE/';
+const panePost = document.getElementById('panePost'), paneManual = document.getElementById('paneManual');
+function drawerTab(which) {
+  document.getElementById('tabPrice').classList.toggle('on', which === 'price');
+  document.getElementById('tabPost').classList.toggle('on', which === 'post');
+  document.getElementById('tabManual').classList.toggle('on', which === 'manual');
+  document.getElementById('panePrice').hidden = which !== 'price';
+  panePost.hidden = which !== 'post';
+  paneManual.hidden = which !== 'manual';
+  if (which === 'post' && !panePost.firstChild) panePost.innerHTML = '<iframe src="postfinder.html" title="ポスト位置"></iframe>';
+  if (which === 'manual' && !paneManual.firstChild) paneManual.innerHTML = '<iframe src="' + MANUAL_URL + '" title="マニュアル"></iframe>';
 }
-document.getElementById('tabPrice').onclick = () => drawerTab(false);
-document.getElementById('tabPost').onclick = () => drawerTab(true);
+document.getElementById('tabPrice').onclick = () => drawerTab('price');
+document.getElementById('tabPost').onclick = () => drawerTab('post');
+document.getElementById('tabManual').onclick = () => drawerTab('manual');
 document.getElementById('burger').onclick = () => {
   openPanel('drawer');
-  drawerTab(false); // いつも料金表から
+  drawerTab('price'); // いつも料金表から
   pager.querySelectorAll('.page').forEach(p => p.scrollTop = 0);
   showPage(1); // いつも1ページ目から
 };
