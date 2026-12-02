@@ -378,6 +378,11 @@ main > section { flex: 1; min-height: 0; display: flex; flex-direction: column; 
 .dpane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .dpane[hidden] { display: none; }
 .dpane iframe { flex: 1; width: 100%; border: 0; display: block; }
+#manualView { position: fixed; inset: 0; z-index: 35; display: flex; flex-direction: column; background: var(--bg); padding-top: env(safe-area-inset-top); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#manualView[hidden] { display: none; }
+#manualView .mv-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 4px 14px; font-weight: 700; border-bottom: 1px solid var(--border); }
+#paneManual { flex: 1; min-height: 0; display: flex; }
+#paneManual iframe { flex: 1; width: 100%; border: 0; display: block; }
 .scrim { position: fixed; inset: 0; background: rgba(0,0,0,0.25); z-index: 20; opacity: 0; pointer-events: none; }
 .scrim.on { opacity: 1; pointer-events: auto; }
 .drawer {
@@ -637,8 +642,9 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
   <div class="pager-foot" id="pagerFoot"></div>
   </div>
   <div class="dpane" id="panePost" hidden></div>
-  <div class="dpane" id="paneManual" hidden></div>
 </aside>
+<!-- マニュアルは画面いっぱいで開く（ドロワーの幅だと小さすぎた） -->
+<div id="manualView" hidden><div class="mv-head"><span>マニュアル</span><button class="burger" id="manualClose" aria-label="閉じる">✕</button></div><div id="paneManual"></div></div>
 
 <!-- 金額登録：電卓。左上のテンキーボタンで、足すテンキーが開く -->
 <div class="sheet tall late-press" id="calcSheet">
@@ -2146,16 +2152,20 @@ const panePost = document.getElementById('panePost'), paneManual = document.getE
 function drawerTab(which) {
   document.getElementById('tabPrice').classList.toggle('on', which === 'price');
   document.getElementById('tabPost').classList.toggle('on', which === 'post');
-  document.getElementById('tabManual').classList.toggle('on', which === 'manual');
   document.getElementById('panePrice').hidden = which !== 'price';
   panePost.hidden = which !== 'post';
-  paneManual.hidden = which !== 'manual';
   if (which === 'post' && !panePost.firstChild) panePost.innerHTML = '<iframe src="postfinder.html" title="ポスト位置"></iframe>';
-  if (which === 'manual' && !paneManual.firstChild) paneManual.innerHTML = '<iframe src="' + MANUAL_URL + '" title="マニュアル"></iframe>';
 }
+// マニュアルはドロワーの上に全画面で重ねる。✕でドロワーに戻る
+const manualView = document.getElementById('manualView');
+function openManual() {
+  if (!paneManual.firstChild) paneManual.innerHTML = '<iframe src="' + MANUAL_URL + '" title="マニュアル"></iframe>';
+  manualView.hidden = false;
+}
+document.getElementById('manualClose').onclick = () => { manualView.hidden = true; };
 document.getElementById('tabPrice').onclick = () => drawerTab('price');
 document.getElementById('tabPost').onclick = () => drawerTab('post');
-document.getElementById('tabManual').onclick = () => drawerTab('manual');
+document.getElementById('tabManual').onclick = openManual;
 document.getElementById('burger').onclick = () => {
   openPanel('drawer');
   drawerTab('price'); // いつも料金表から
