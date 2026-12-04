@@ -195,7 +195,7 @@ main { padding: 12px; max-width: 560px; margin: 0 auto; }
    動いている間は、本物の印を消して、上に被せた .slide だけを動かす（2026-12-05） */
 .calc-dais { position: relative; }
 .slide { position: absolute; z-index: 3; pointer-events: none; border-radius: 10px; box-sizing: border-box; }
-.calc-dais .slide { background: var(--accent); }
+.calc-dais .slide { background: #fff; mix-blend-mode: difference; } /* 白を「差の絶対値」で重ねる：白い所は黒に、黒い数字は白く抜ける。動いている間も数字が隠れない */
 .calc-dais.sliding .cd-chip.on { background: var(--card); border-color: var(--border); color: var(--text2); }
 .calc-dais.sliding .cd-chip.on b { color: var(--text); }
 
