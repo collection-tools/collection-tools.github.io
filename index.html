@@ -2335,9 +2335,9 @@ function switchDai(to, wrapDir, still) {
   state.cur = to;
   save(); render();
   slideOn('calcDais', from, to, dir);
-  // 閉じた画面では、台が変わったと分かるように「大物：n箇所」を2回点滅させる（2026-12-05）
+  // 閉じた画面では、台が変わったと分かるように「大物：n箇所」を一瞬だけ消す（2026-12-05。点滅を2回するのではなく、パッと消えてすぐ戻る）
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    document.getElementById('listTitle').animate([{ opacity: 1 }, { opacity: .15 }, { opacity: 1 }, { opacity: .15 }, { opacity: 1 }], { duration: 400, easing: 'linear' });
+    document.getElementById('listTitle').animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 150 });
   if (!still && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     document.getElementById('bigList').animate(
       [{ transform: `translateX(${dir * 70}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
