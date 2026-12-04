@@ -191,6 +191,16 @@ main { padding: 12px; max-width: 560px; margin: 0 auto; }
 .cd-chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .cd-chip.on b { color: var(--on-accent); }
 .cd-chip.done { opacity: .55; }
+/* 台を移った時、今の台の印（電卓の見出しは黒、閉じた画面は黒い枠）が、前の台から次の台へニュッと伸びて移る。
+   動いている間は、本物の印を消して、上に被せた .slide だけを動かす（2026-12-05） */
+.dais, .calc-dais { position: relative; }
+.slide { position: absolute; z-index: 3; pointer-events: none; border-radius: 10px; box-sizing: border-box; }
+.dais .slide { border: 1px solid var(--accent); }
+.calc-dais .slide { background: var(--accent); }
+.dais.sliding .dai-chip.on { border-color: var(--border); color: var(--text2); }
+.dais.sliding .dai-chip.on b { color: var(--text); }
+.calc-dais.sliding .cd-chip.on { background: var(--card); border-color: var(--border); color: var(--text2); }
+.calc-dais.sliding .cd-chip.on b { color: var(--text); }
 
 /* セクション */
 section { margin-bottom: 16px; }
@@ -2297,14 +2307,37 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && state.date !== today()) { state.date = today(); history = []; redo = []; save(); render(); }
 });
 
+// 今の台の印を、前の台のカードから次の台のカードへ伸ばしながら移す（ニュッと）。
+// 進む向きの端が先に伸びて、後ろの端があとから追いつく。端をぐるっと回った時（5台目→1台目）は、列の上を逆向きに戻っていく
+function slideOn(id, from, to, dir) {
+  const row = document.getElementById(id);
+  if (!row || !row.offsetWidth || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const a = row.children[from], b = row.children[to];
+  if (!a || !b) return;
+  row.querySelectorAll(':scope > .slide').forEach(x => x.remove());
+  const el = document.createElement('div'); el.className = 'slide';
+  el.style.top = b.offsetTop + 'px'; el.style.height = b.offsetHeight + 'px';
+  row.appendChild(el); row.classList.add('sliding');
+  const A = { l: a.offsetLeft, r: a.offsetLeft + a.offsetWidth }, B = { l: b.offsetLeft, r: b.offsetLeft + b.offsetWidth };
+  const box = (l, r) => ({ left: l + 'px', width: (r - l) + 'px' });
+  const fwd = B.l > A.l;
+  const anim = el.animate([
+    box(A.l, A.r),
+    fwd ? box(A.l + (B.l - A.l) * 0.15, B.r) : box(B.l, A.r - (A.r - B.r) * 0.15), // 進む側の端が先に届く
+    box(B.l, B.r),
+  ], { duration: 300, easing: 'cubic-bezier(.3,.9,.3,1)', fill: 'forwards' });
+  anim.onfinish = () => { row.classList.remove('sliding'); el.remove(); };
+}
 // 台を切りかえる。現場の行は、進む時は右から、戻る時は左から滑りこんでくる（「大物：〇箇所」「略/詳」と下の電卓・＋は動かさない）
 function switchDai(to, wrapDir, still) {
   if (to < 0 || to >= state.dais.length || to === state.cur) return;
   const dir = wrapDir || (to > state.cur ? 1 : -1);
   shownAmount = null; // 台を変える時は数字をパッと切り替える
   if (subMode) { subMode = false; paintSub(); } // 「ひく」は、台をまたいで持ち越さない
+  const from = state.cur;
   state.cur = to;
   save(); render();
+  slideOn('dais', from, to, dir); slideOn('calcDais', from, to, dir);
   if (!still && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     document.getElementById('bigList').animate(
       [{ transform: `translateX(${dir * 70}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
