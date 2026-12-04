@@ -1218,12 +1218,9 @@ function restHTML() {
 // 触覚：Androidは vibrate。iPhoneはコードから振動させられない（iOS 26で確認）ので、
 // 主なボタンの上に透明なスイッチを重ねる。指で本物のスイッチに触れた時だけカチッと鳴る。
 // スイッチはボタンの子なので、押した時のクリックはボタンにもそのまま届く
-// 重ねるのは、電卓の金額ボタン（数字のチップ）と、テンキーの＋（登録・決定）と、電卓の「1つ戻す」だけ。ほかのボタンには重ねない。
-// 電卓の「1つ戻す」も、戻しても今の台の金額が変わらない時（大物や済だけの変更・何も無い）は鳴らさない（render）。
-// テンキーの＋は、押しても金額が動かない時（何も打っていない・引けない等）はスイッチを外して鳴らさない（renderPad）。
-// （重ねると、iPhoneでスカウターの数字が降りてくる動きが消える。振動を優先して、作者が選んだ）
+// 今重ねるのは、ロック中に止めたボタンだけ（LOCK_SEL）。
 function buzz() { if (navigator.vibrate) navigator.vibrate(15); }
-const HAPTIC_SEL = '#calcSheet .pbtn[data-price], #padAdd, #calcUndo';
+// 電卓（金額のチップ・＋・1つ戻す）の触覚は 2026-12-05 にやめた（作者：気持ちよくない）。スカウターの数字が降りてくる動きも戻る
 // ロック中だけ触覚を重ねる所（触っても何も変わらない所。押すとコツンと来て、南京錠が揺れる）
 const LOCK_SEL = '#resetAll, #undo, #redo, .add-big, #calcOpen, #restBtn, .srow, .room-del, .dai-chip.on';
 function addHaptic(el) {
@@ -1236,9 +1233,9 @@ function addHaptic(el) {
 }
 function hapticScan(root) {
   if (root.nodeType !== 1) return;
-  const sel = lockOn ? HAPTIC_SEL + ', ' + LOCK_SEL : HAPTIC_SEL;
-  if (root.matches(sel)) addHaptic(root);
-  root.querySelectorAll(sel).forEach(addHaptic);
+  if (!lockOn) return;
+  if (root.matches(LOCK_SEL)) addHaptic(root);
+  root.querySelectorAll(LOCK_SEL).forEach(addHaptic);
 }
 if (!navigator.vibrate) {
   hapticScan(document.body);
@@ -1287,7 +1284,7 @@ function paintLock() {
   // iPhoneの手に来る振動：ロック中だけ、止めた所に触覚のスイッチを重ねる。外したら取る
   if (!navigator.vibrate) {
     if (lockOn) hapticScan(document.body);
-    else document.querySelectorAll(LOCK_SEL).forEach(el => { if (!el.matches(HAPTIC_SEL)) { const s = el.querySelector(':scope > .hsw'); if (s) s.remove(); } });
+    else document.querySelectorAll(LOCK_SEL).forEach(el => { const s = el.querySelector(':scope > .hsw'); if (s) s.remove(); });
   }
 }
 // 止める操作の入口で呼ぶ。ロック中なら南京錠を揺らして（Androidは振動も）true を返す。呼んだ側はそこでやめる
