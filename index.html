@@ -328,11 +328,10 @@ main > section { flex: 1; min-height: 0; display: flex; flex-direction: column; 
 /* 「ひく」の間だけ、件数・時計・済の代わりに、ひいたポイントの移し先を2段で出す */
 /* 右端は枠の内側の余白（16px）にそろえ、下端は「ひく」の下端にそろえる。上下2段で枠の高さいっぱい */
 .sub-dests { display: none; position: absolute; top: 14px; right: 16px; bottom: 18px; grid-template-columns: repeat(2, 54px); grid-template-rows: 1fr 1fr; gap: 6px; }
-/* 移し先が5つ（5台目を見ている時）は3列。「へ」を落として、「ひく」も少し細くして場所を空ける */
-.sub-dests.five { grid-template-columns: repeat(3, 40px); }
-.hero:has(.sub-dests.five) .sub-btn.on { padding: 0 14px; margin-left: 10px; }
 .hero.subbing .hero-side { display: none; }
 .hero.subbing .sub-dests { display: grid; }
+.hero.subbing .sub-dests[hidden] { display: none; }
+.hero.subbing:has(.sub-dests[hidden]) .hero-side { display: flex; } /* 5台目：移し先が無いので、件数・時計・済はそのまま出す */
 /* 移し先：選んでいない所は白地にグレーで静かに。選んだ所だけ「ひく」と同じ赤で塗る（ピンクだらけにしない） */
 .dest { border: 1px solid var(--border); background: var(--card); color: var(--text2); border-radius: 10px;
   padding: 0; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; white-space: nowrap; transition: background-color .15s, color .15s, border-color .15s; }
@@ -1635,10 +1634,12 @@ function paintSub() {
   sb.classList.toggle('on', subMode);
   sb.setAttribute('aria-pressed', subMode);
   document.querySelector('#calcSheet .hero').classList.toggle('subbing', subMode);
-  const dests = [['rest', '残りへ'], ...subTargets().map(i => [i, `${i + 1}台目へ`])];
+  // 5台目は移し先を出さない（ひいた分は残りへ。2026-12-05 作者「5台目には要らない」）
+  if (state.cur === 4) subDest = 'rest';
+  const dests = state.cur === 4 ? [] : [['rest', '残りへ'], ...subTargets().map(i => [i, `${i + 1}台目へ`])];
   const box = document.getElementById('subDests');
-  box.classList.toggle('five', dests.length > 4);
-  box.innerHTML = dests.map(([k, t]) => `<button class="dest${k === subDest ? ' on' : ''}" data-dest="${k}">${dests.length > 4 ? t.replace('へ', '') : t}</button>`).join('');
+  box.hidden = !dests.length;
+  box.innerHTML = dests.map(([k, t]) => `<button class="dest${k === subDest ? ' on' : ''}" data-dest="${k}">${t}</button>`).join('');
   if (padMode === 'add') {
     document.getElementById('padAddTx').textContent = subMode ? '－' : '＋';
     document.getElementById('padTitle').textContent = subMode ? '容積ポイントをひく' : '容積ポイントを打つ';
