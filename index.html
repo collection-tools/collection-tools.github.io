@@ -2323,15 +2323,14 @@ document.addEventListener('visibilitychange', () => {
 // 今の台の印を、前の台のカードから次の台のカードへ伸ばしながら移す（ニュッと）。
 // 進む向きの端が先に伸びて、後ろの端があとから追いつく。端をぐるっと回った時（5台目→1台目）は、列の上を逆向きに戻っていく
 let lastDots = []; // 台ごとの大物の箇所数（前に描いた時）
-// 消える丸：ぷくっと一度ふくらんでから、しぼんで消える。しぼみ終わったら取る
+// 消える丸：その場でしぼんで消える（ふくらむのは要らない：2026-12-05 作者）。しぼみ終わったら取る
 function byeDot(box) {
   const d = document.createElement('i'); d.className = 'bye'; box.appendChild(d);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { d.remove(); return; }
   d.animate([
     { transform: 'scale(1)' },
-    { transform: 'scale(1.7)', background: '#9a9a96', offset: .3 },
     { transform: 'scale(0)', opacity: 0 },
-  ], { duration: 380, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' }).onfinish = () => d.remove();
+  ], { duration: 280, easing: 'ease-in', fill: 'forwards' }).onfinish = () => d.remove();
 }
 function slideOn(id, from, to, dir) {
   const row = document.getElementById(id);
