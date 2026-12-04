@@ -179,9 +179,7 @@ main { padding: 12px; max-width: 560px; margin: 0 auto; }
 .big-dots { display: flex; flex-wrap: wrap; justify-content: flex-start; align-content: flex-start; gap: 3px; padding: 0 4px; height: 15px; overflow: hidden; } /* 高さは2行分で固定。折り返しても下の一覧は動かない（3行目からは隠れる） */
 .big-dots i { width: 6px; height: 6px; border-radius: 50%; background: #c4c4bf; flex: none; }
 /* 大物が減った時、消える丸はぷくっと一度ふくらんでから、しぼんで消える（2026-12-05） */
-.big-dots i.bye { animation: dotBye .38s cubic-bezier(.3,.6,.4,1) forwards; }
-@keyframes dotBye { 0% { transform: scale(1); } 30% { transform: scale(1.7); background: #9a9a96; } 100% { transform: scale(0); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .big-dots i.bye { display: none; } }
+/* 動きは JS（byeDot）で付ける。共有の折り返しで描き直されても、動きの途中の丸を付け直して続ける */
 .dai-chip.on { border-color: var(--accent); color: var(--accent); }
 .dai-chip.on b { color: var(--accent); }
 /* 済の台はグレーに沈める（選んでいる時も） */
@@ -973,9 +971,16 @@ function render() {
   // 台の切り替え
   // 前に描いた時より大物が減った台は、減った分の丸を「消える丸」として後ろに足す（しぼんで消える動きのあと、次の描き直しで消える）
   const dotsWas = lastDots; lastDots = state.dais.map(x => groupsOf(x).length);
-  document.getElementById('dais').innerHTML = state.dais.map((x, i) =>
-    `<button class="dai-chip${i === state.cur ? ' on' : ''}${x.done ? ' done' : ''}" data-dai="${i}">${daime(i)}<b>${pt(val(i))}<small>p</small></b></button><div class="big-dots">${'<i></i>'.repeat(groupsOf(x).length)}${'<i class="bye"></i>'.repeat(Math.max(0, (dotsWas[i] || 0) - groupsOf(x).length))}</div>`
+  const daisBox = document.getElementById('dais');
+  const byes = [...daisBox.querySelectorAll('.big-dots')].map(b => [...b.querySelectorAll('.bye')]); // 消えている途中の丸
+  daisBox.innerHTML = state.dais.map((x, i) =>
+    `<button class="dai-chip${i === state.cur ? ' on' : ''}${x.done ? ' done' : ''}" data-dai="${i}">${daime(i)}<b>${pt(val(i))}<small>p</small></b></button><div class="big-dots">${'<i></i>'.repeat(groupsOf(x).length)}</div>`
   ).join('');
+  // 消えている途中の丸を付け直し、今回減った分の丸を足して、しぼませる
+  daisBox.querySelectorAll('.big-dots').forEach((b, i) => {
+    (byes[i] || []).forEach(x => b.appendChild(x));
+    for (let k = (dotsWas[i] || 0) - lastDots[i]; k > 0; k--) byeDot(b);
+  });
 
   const groups = groupsOf(dai);
   // 済：この台は終わった印（押す意味は特に無い。もう一度押すと外れる）
@@ -2318,7 +2323,16 @@ document.addEventListener('visibilitychange', () => {
 // 今の台の印を、前の台のカードから次の台のカードへ伸ばしながら移す（ニュッと）。
 // 進む向きの端が先に伸びて、後ろの端があとから追いつく。端をぐるっと回った時（5台目→1台目）は、列の上を逆向きに戻っていく
 let lastDots = []; // 台ごとの大物の箇所数（前に描いた時）
-document.addEventListener('animationend', e => { if (e.target.classList && e.target.classList.contains('bye')) e.target.remove(); }); // しぼみ終わった丸は取る
+// 消える丸：ぷくっと一度ふくらんでから、しぼんで消える。しぼみ終わったら取る
+function byeDot(box) {
+  const d = document.createElement('i'); d.className = 'bye'; box.appendChild(d);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { d.remove(); return; }
+  d.animate([
+    { transform: 'scale(1)' },
+    { transform: 'scale(1.7)', background: '#9a9a96', offset: .3 },
+    { transform: 'scale(0)', opacity: 0 },
+  ], { duration: 380, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' }).onfinish = () => d.remove();
+}
 function slideOn(id, from, to, dir) {
   const row = document.getElementById(id);
   if (!row || !row.offsetWidth || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
