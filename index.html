@@ -250,8 +250,8 @@ main > section { flex: 1; min-height: 0; display: flex; flex-direction: column; 
 }
 .kbtn.fn { font-size: 16px; color: var(--text2); }
 .kbtn.bs { font-size: 24px; color: var(--red); background: #fdecec; border-color: #f5c2c0; }
-.kbtn.bs:active { background: var(--red); color: #fff; border-color: var(--red); }
-.kbtn:active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.kbtn.bs:active:not(#calcSheet *) { background: var(--red); color: #fff; border-color: var(--red); }
+.kbtn:active:not(#calcSheet *) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .pbtn {
   border: 1px solid var(--border); background: var(--card2); color: var(--text);
   border-radius: 12px; height: 54px; font-size: 17px; font-weight: 700;
@@ -353,9 +353,9 @@ main > section { flex: 1; min-height: 0; display: flex; flex-direction: column; 
 .tbtn .c { display: block; font-size: 11px; color: var(--text2); margin-top: 2px; }
 /* 払っている最中（.swiping）は押した色を出さない。iOSは指を置いた瞬間に色が付き、pointer-events を切っても残るため
    電卓・大物登録（.late-press）は、指を置いた瞬間には色を付けない。少し待って動かなければ .press で付ける（払うつもりで触っても光らない） */
-.pbtn:active:not(.swiping *):not(.late-press *), .tbtn:active:not(.swiping *):not(.late-press *), .pbtn.press, .tbtn.press:not(#bigSheet *) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.pbtn:active:not(.swiping *):not(.late-press *), .tbtn:active:not(.swiping *):not(.late-press *), .pbtn.press:not(#calcSheet *), .tbtn.press:not(#bigSheet *) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .tbtn:active .c { color: var(--on-accent); }
-/* 電卓のボタン：押すと一回り大きくなって光り、押している間はそのまま。離すとゆっくり戻る（iOS純正の計算機のまね。触覚の代わり） */
+/* 電卓のボタン：押すと一回り大きくなって浮き、押している間はそのまま。色は変えない（黒くなるのは要らない：2026-12-05 作者）。離すとゆっくり戻る（iOS純正の計算機のまね。触覚の代わり） */
 #calcSheet .pbtn, #calcSheet .kbtn { position: relative; transition: transform .22s ease, background-color .22s ease, color .22s ease, border-color .22s ease, box-shadow .22s ease; }
 #calcSheet .pbtn.press, #calcSheet .kbtn:active:not(.swiping *) { z-index: 2; transform: scale(1.12); box-shadow: 0 0 0 4px rgba(26,26,26,.08), 0 6px 18px rgba(0,0,0,.22); transition-duration: .06s; }
 @media (prefers-reduced-motion: reduce) { #calcSheet .pbtn.press, #calcSheet .kbtn:active { transform: none; } }
