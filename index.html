@@ -2355,7 +2355,7 @@ function slideOn(id, from, to, dir) {
   anim.onfinish = () => { row.classList.remove('sliding'); el.remove(); };
 }
 // 台を切りかえる。現場の行は、進む時は右から、戻る時は左から滑りこんでくる（「大物：〇箇所」「略/詳」と下の電卓・＋は動かさない）
-function switchDai(to, wrapDir, still, slide) {
+function switchDai(to, wrapDir, still, swiped) {
   if (to < 0 || to >= state.dais.length || to === state.cur) return;
   const dir = wrapDir || (to > state.cur ? 1 : -1);
   shownAmount = null; // 台を変える時は数字をパッと切り替える
@@ -2363,9 +2363,9 @@ function switchDai(to, wrapDir, still, slide) {
   const from = state.cur;
   state.cur = to;
   save(); render();
-  if (slide) slideOn('calcDais', from, to, dir); // 電卓の見出しの黒がニュッと動くのは、払って移った時だけ（押した時はパッと）
-  // 閉じた画面では、台が変わったと分かるように「大物：n箇所」を一瞬だけ消す（2026-12-05。点滅を2回するのではなく、パッと消えてすぐ戻る）
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  if (swiped) slideOn('calcDais', from, to, dir); // 電卓の見出しの黒がニュッと動くのは、払って移った時だけ（押した時はパッと）
+  // 閉じた画面で払って移った時は、台が変わったと分かるように「大物：n箇所」を一瞬薄くする（台のカードを押した時はしない）
+  if (swiped && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     document.getElementById('listTitle').animate([{ opacity: .4 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); // 控えめに：消し切らず、薄くなってすっと戻る
   if (!still && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     document.getElementById('bigList').animate(
@@ -2389,7 +2389,7 @@ swipeEls.forEach(el => el.addEventListener('touchend', e => {
   swallow = true; setTimeout(() => swallow = false, 350);
   // 端まで来たらぐるっと回る（最後の台で次へ払うと1台目、1台目で前へ払うと最後の台）
   const n = state.dais.length, dir = dx < 0 ? 1 : -1;
-  switchDai((state.cur + dir + n) % n, dir);
+  switchDai((state.cur + dir + n) % n, dir, false, true);
 }));
 swipeEls.forEach(el => el.addEventListener('click', e => { if (swallow) { e.stopPropagation(); e.preventDefault(); } }, true));
 
