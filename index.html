@@ -176,7 +176,7 @@ main { padding: 12px; max-width: 560px; margin: 0 auto; }
 /* 台のカードの下に、大物の箇所数だけ丸を並べる（1箇所＝1つ）。カードの幅でいっぱいになったら折り返す（2026-12-05。右上の数字の代わり）
    並びは「カード、丸」を1列ずつ。台が6つ以上で横にはみ出しても、丸はカードの下についていく */
 .dais { grid-template-rows: auto auto; row-gap: 5px; }
-.big-dots { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 3px; padding: 0 4px; min-height: 6px; }
+.big-dots { display: flex; flex-wrap: wrap; justify-content: flex-start; align-content: flex-start; gap: 3px; padding: 0 4px; min-height: 6px; }
 .big-dots i { width: 6px; height: 6px; border-radius: 50%; background: #c4c4bf; }
 .big-dots.on i { background: var(--accent); }
 .dai-chip.on { border-color: var(--accent); color: var(--accent); }
