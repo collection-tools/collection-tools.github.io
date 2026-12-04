@@ -2325,7 +2325,7 @@ function slideOn(id, from, to, dir) {
     box(A.l, A.r),
     fwd ? box(A.l + (B.l - A.l) * 0.15, B.r) : box(B.l, A.r - (A.r - B.r) * 0.15), // 進む側の端が先に届く
     box(B.l, B.r),
-  ], { duration: 300, easing: 'cubic-bezier(.3,.9,.3,1)', fill: 'forwards' });
+  ], { duration: 180, easing: 'cubic-bezier(.3,.9,.3,1)', fill: 'forwards' });
   anim.onfinish = () => { row.classList.remove('sliding'); el.remove(); };
 }
 // 台を切りかえる。現場の行は、進む時は右から、戻る時は左から滑りこんでくる（「大物：〇箇所」「略/詳」と下の電卓・＋は動かさない）
