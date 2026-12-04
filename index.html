@@ -196,7 +196,7 @@ main { padding: 12px; max-width: 560px; margin: 0 auto; }
 .calc-dais { position: relative; }
 .slide { position: absolute; z-index: 3; pointer-events: none; border-radius: 10px; box-sizing: border-box; }
 .calc-dais .slide { background: #fff; mix-blend-mode: difference; } /* 白を「差の絶対値」で重ねる：白い所は黒に、黒い数字は白く抜ける。動いている間も数字が隠れない */
-.calc-dais.sliding .cd-chip.on { background: var(--card); border-color: var(--border); color: var(--text2); }
+.calc-dais.sliding .cd-chip.on { background: var(--card); border-color: var(--border); color: var(--text); } /* 行き先の「n台目」は濃くしておく。黒が来た時に白く抜けて、止まった後の白とそろう */
 .calc-dais.sliding .cd-chip.on b { color: var(--text); }
 
 /* セクション */
@@ -959,8 +959,11 @@ function render() {
   // 件数はポイントを入れた回数。大物は数えない
   document.getElementById('heroCount').textContent = `${dai.pts.length}件`;
 
-  document.getElementById('calcDais').innerHTML = state.dais.map((x, i) =>
+  // ニュッと動いている黒（.slide）は、描き直しても消さずに付け直す（共有の折り返しで描き直されると、途中で消えてチカチカする）
+  const cdBox = document.getElementById('calcDais'), cdSlide = cdBox.querySelector(':scope > .slide');
+  cdBox.innerHTML = state.dais.map((x, i) =>
     `<button class="cd-chip${i === state.cur ? ' on' : ''}${x.done ? ' done' : ''}" data-cdai="${i}">${i + 1}台目<b>${pt(val(i))}<small>p</small></b></button>`).join('');
+  if (cdSlide) cdBox.appendChild(cdSlide);
   // 台の切り替え
   document.getElementById('dais').innerHTML = state.dais.map((x, i) =>
     `<button class="dai-chip${i === state.cur ? ' on' : ''}${x.done ? ' done' : ''}" data-dai="${i}">${groupsOf(x).length ? `<span class="nb">${groupsOf(x).length}</span>` : ''}${daime(i)}<b>${pt(val(i))}<small>p</small></b></button>`
