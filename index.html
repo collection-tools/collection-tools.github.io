@@ -355,9 +355,11 @@ main > section { flex: 1; min-height: 0; display: flex; flex-direction: column; 
    電卓・大物登録（.late-press）は、指を置いた瞬間には色を付けない。少し待って動かなければ .press で付ける（払うつもりで触っても光らない） */
 .pbtn:active:not(.swiping *):not(.late-press *), .tbtn:active:not(.swiping *):not(.late-press *), .pbtn.press:not(#calcSheet *), .tbtn.press:not(#bigSheet *) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .tbtn:active .c { color: var(--on-accent); }
-/* 電卓のボタン：押すと一回り大きくなり、押している間はそのまま。色も影も付けない（2026-12-05 作者：黒も影も要らない）。離すとゆっくり戻る（iOS純正の計算機のまね。触覚の代わり） */
-#calcSheet .pbtn, #calcSheet .kbtn { position: relative; transition: transform .22s ease, background-color .22s ease, color .22s ease, border-color .22s ease; }
-#calcSheet .pbtn.press, #calcSheet .kbtn:active:not(.swiping *) { z-index: 2; transform: scale(1.12); transition-duration: .06s; }
+/* 電卓のボタン：押すと一回り大きくなり、押している間はそのまま。黒くも影もしない（2026-12-05 作者）。代わりに淡い青白い光で光らせる。離すとゆっくり戻る（iOS純正の計算機のまね。触覚の代わり） */
+#calcSheet .pbtn, #calcSheet .kbtn { position: relative; transition: transform .22s ease, background-color .22s ease, color .22s ease, border-color .22s ease, box-shadow .22s ease; }
+#calcSheet .pbtn.press, #calcSheet .kbtn:active:not(.swiping *) { z-index: 2; transform: scale(1.12); transition-duration: .06s;
+  /* 光る：白いボタンの内側がほんのり明るく色づき、周りに淡い光のにじみ（黒い影ではない） */
+  background: radial-gradient(circle at 50% 35%, #ffffff 0%, #eef4ff 70%); border-color: #b9cdf5; box-shadow: 0 0 14px 3px rgba(120,160,255,.45); }
 @media (prefers-reduced-motion: reduce) { #calcSheet .pbtn.press, #calcSheet .kbtn:active { transform: none; } }
 
 
