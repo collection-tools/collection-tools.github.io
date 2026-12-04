@@ -1459,6 +1459,9 @@ document.getElementById('bigList').addEventListener('click', e => {
     void el.offsetHeight;
     el.classList.add('gone');
     el.style.height = '0'; el.style.minHeight = '0'; el.style.marginBottom = '0'; el.style.borderWidth = '0';
+    // 台のカードの下の丸は、消すのを待たずに今しぼませる（行が畳まれるのを待つと遅れて見える）
+    { const box = document.querySelectorAll('#dais .big-dots')[state.cur], last = box && [...box.querySelectorAll('i:not(.bye)')].pop();
+      if (last) { last.remove(); byeDot(box); lastDots[state.cur]--; } }
     setTimeout(doDel, 230);
     return;
   }
@@ -2330,7 +2333,7 @@ function byeDot(box) {
   d.animate([
     { transform: 'scale(1)' },
     { transform: 'scale(0)', opacity: 0 },
-  ], { duration: 280, easing: 'ease-in', fill: 'forwards' }).onfinish = () => d.remove();
+  ], { duration: 150, easing: 'ease-in', fill: 'forwards' }).onfinish = () => d.remove();
 }
 function slideOn(id, from, to, dir) {
   const row = document.getElementById(id);
