@@ -183,8 +183,8 @@ main { padding: 12px; max-width: 560px; margin: 0 auto; }
 .dai-chip.done b { color: var(--text2); }
 
 /* 電卓の見出し：5台の金額を並べる（見ている台が濃い）。ひいた分の行き先が、電卓を閉じなくても分かる
-   押すとその台へ、左右に払うと隣の台へ（2026-12-05。それまでは見るだけ） */
-.calc-dais { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; min-width: 0; touch-action: pan-y; }
+   押すとその台へ（2026-12-05。それまでは見るだけ）。左右に払うのは、下の金額のボタンの所 */
+.calc-dais { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; min-width: 0; }
 .cd-chip { font-family: inherit; cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--text2); border-radius: 10px; padding: 5px 0; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
 .cd-chip b { color: var(--text); font-size: 14px; }
 .cd-chip b small { font-size: 0.7em; font-weight: 600; margin-left: 1px; }
@@ -2259,10 +2259,10 @@ document.querySelectorAll('.late-press').forEach(sh => {
 // 金額登録（電卓）。下に払って閉じる動きは無い。少しでも指が動いたら、離した時にボタンを押したことにしない
 (() => {
   const sh = document.getElementById('calcSheet'), body = document.getElementById('calcBody');
-  let sx = 0, sy = 0, moved = false, swallow = false;
+  let sx = 0, sy = 0, moved = false, swallow = false, inBody = false;
   sh.addEventListener('click', e => { if (swallow) { e.stopPropagation(); e.preventDefault(); } }, true);
   sh.addEventListener('touchstart', e => {
-    moved = false;
+    moved = false; inBody = e.touches.length === 1 && !!e.target.closest('#calcBody') && !e.target.closest('#ptsPop');
     sx = e.touches[0].clientX; sy = e.touches[0].clientY;
   }, { passive: true });
   sh.addEventListener('touchmove', e => {
@@ -2270,30 +2270,26 @@ document.querySelectorAll('.late-press').forEach(sh => {
     if (!moved && Math.abs(t.clientX - sx) < 8 && Math.abs(t.clientY - sy) < 8) return;
     if (!moved) { moved = true; sh.classList.add('swiping'); } // 押した色も消す
   }, { passive: true });
-  sh.addEventListener('touchend', () => {
+  sh.addEventListener('touchend', e => {
     if (moved) { swallow = true; setTimeout(() => { swallow = false; }, 400); }
     sh.classList.remove('swiping');
+    // 金額のボタンが並んでいる所を左右に払うと隣の台へ（左に払うと次、右に払うと前。端はぐるっと回る。閉じた画面の本文と同じ）
+    if (!moved || !inBody) return;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const n = state.dais.length, dir = dx < 0 ? 1 : -1;
+    calcGo((state.cur + dir + n) % n, dir);
   });
 })();
 
-// 電卓の見出しの台：押すとその台へ、左右に払うと隣の台へ（端はぐるっと回る。本文を払った時と同じ）
-// テンキーで打っている途中なら、先に今の台へ確定してから移る（閉じた時と同じ）
-(() => {
-  const box = document.getElementById('calcDais');
-  let st = null;
-  const go = to => { if (to === state.cur) return; if (padIn()) padBack(); switchDai(to, to > state.cur ? 1 : -1, true); };
-  box.addEventListener('touchstart', e => { st = e.touches.length > 1 ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true });
-  box.addEventListener('touchend', e => {
-    if (!st) return;
-    const t = e.changedTouches[0], dx = t.clientX - st.x, dy = t.clientY - st.y;
-    st = null;
-    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    const n = state.dais.length, dir = dx < 0 ? 1 : -1;
-    if (padIn()) padBack();
-    switchDai((state.cur + dir + n) % n, dir, true);
-  });
-  box.addEventListener('click', e => { const b = e.target.closest('[data-cdai]'); if (b) go(+b.dataset.cdai); });
-})();
+// 電卓の見出しの台：押すとその台へ。テンキーで打っている途中なら、先に今の台へ確定してから移る（閉じた時と同じ）
+// 電卓で台を移す（見出しを押した時・金額のボタンの所を左右に払った時）
+function calcGo(to, dir) {
+  if (to === state.cur) return;
+  if (padIn()) padBack();
+  switchDai(to, dir || (to > state.cur ? 1 : -1), true);
+}
+document.getElementById('calcDais').addEventListener('click', e => { const b = e.target.closest('[data-cdai]'); if (b) calcGo(+b.dataset.cdai); });
 
 // アプリに戻ってきた時に日付をまたいでいたら新しい日にする
 document.addEventListener('visibilitychange', () => {
