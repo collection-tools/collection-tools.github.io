@@ -178,7 +178,6 @@ main { padding: 12px; max-width: 560px; margin: 0 auto; }
 .dais { grid-template-rows: auto auto; row-gap: 5px; }
 .big-dots { display: flex; flex-wrap: wrap; justify-content: flex-start; align-content: flex-start; gap: 3px; padding: 0 4px; height: 15px; overflow: hidden; } /* 高さは2行分で固定。折り返しても下の一覧は動かない（3行目からは隠れる） */
 .big-dots i { width: 6px; height: 6px; border-radius: 50%; background: #c4c4bf; }
-.big-dots.on i { background: var(--accent); }
 .dai-chip.on { border-color: var(--accent); color: var(--accent); }
 .dai-chip.on b { color: var(--accent); }
 /* 済の台はグレーに沈める（選んでいる時も） */
@@ -969,7 +968,7 @@ function render() {
   if (cdSlide) cdBox.appendChild(cdSlide);
   // 台の切り替え
   document.getElementById('dais').innerHTML = state.dais.map((x, i) =>
-    `<button class="dai-chip${i === state.cur ? ' on' : ''}${x.done ? ' done' : ''}" data-dai="${i}">${daime(i)}<b>${pt(val(i))}<small>p</small></b></button><div class="big-dots${i === state.cur ? ' on' : ''}">${'<i></i>'.repeat(groupsOf(x).length)}</div>`
+    `<button class="dai-chip${i === state.cur ? ' on' : ''}${x.done ? ' done' : ''}" data-dai="${i}">${daime(i)}<b>${pt(val(i))}<small>p</small></b></button><div class="big-dots">${'<i></i>'.repeat(groupsOf(x).length)}</div>`
   ).join('');
 
   const groups = groupsOf(dai);
