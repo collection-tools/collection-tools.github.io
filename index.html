@@ -2555,7 +2555,22 @@ load();
 buildButtons();
 render();
 renderPad();
-{ const bt = document.getElementById('boot'); bt.classList.add('off'); setTimeout(() => bt.remove(), 250); } // 描けたので、起動中のくるくるを消す
+// 描けたので、起動中のくるくるを消す。
+// ただしホーム画面版のiPhoneは、起動直後の一瞬だけ下の余白（ホームバーの分）が0のまま描かれ、下のボタンたちが下にずれてからガタッと上がる。
+// 余白の値が入るまで（最大0.8秒）くるくるを被せたままにして、ずれた画面を見せない（2026-12-05）
+{
+  const bt = document.getElementById('boot');
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;left:0;bottom:0;width:0;height:0;padding-bottom:env(safe-area-inset-bottom);visibility:hidden;pointer-events:none';
+  document.body.appendChild(probe);
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const t0 = performance.now();
+  (function wait() {
+    if (!standalone || parseFloat(getComputedStyle(probe).paddingBottom) > 0 || performance.now() - t0 > 800) {
+      probe.remove(); bt.classList.add('off'); setTimeout(() => bt.remove(), 250);
+    } else requestAnimationFrame(wait);
+  })();
+}
 
 subscribe();
 if ('serviceWorker' in navigator) {
