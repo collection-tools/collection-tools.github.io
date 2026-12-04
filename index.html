@@ -2286,16 +2286,16 @@ document.querySelectorAll('.late-press').forEach(sh => {
     const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
     if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
     const n = state.dais.length, dir = dx < 0 ? 1 : -1;
-    calcGo((state.cur + dir + n) % n, dir);
+    calcGo((state.cur + dir + n) % n, dir, true);
   });
 })();
 
 // 電卓の見出しの台：押すとその台へ。テンキーで打っている途中なら、先に今の台へ確定してから移る（閉じた時と同じ）
 // 電卓で台を移す（見出しを押した時・金額のボタンの所を左右に払った時）
-function calcGo(to, dir) {
+function calcGo(to, dir, slide) {
   if (to === state.cur) return;
   if (padIn()) padBack();
-  switchDai(to, dir || (to > state.cur ? 1 : -1), true);
+  switchDai(to, dir || (to > state.cur ? 1 : -1), true, slide);
 }
 document.getElementById('calcDais').addEventListener('click', e => { const b = e.target.closest('[data-cdai]'); if (b) calcGo(+b.dataset.cdai); });
 
@@ -2326,7 +2326,7 @@ function slideOn(id, from, to, dir) {
   anim.onfinish = () => { row.classList.remove('sliding'); el.remove(); };
 }
 // 台を切りかえる。現場の行は、進む時は右から、戻る時は左から滑りこんでくる（「大物：〇箇所」「略/詳」と下の電卓・＋は動かさない）
-function switchDai(to, wrapDir, still) {
+function switchDai(to, wrapDir, still, slide) {
   if (to < 0 || to >= state.dais.length || to === state.cur) return;
   const dir = wrapDir || (to > state.cur ? 1 : -1);
   shownAmount = null; // 台を変える時は数字をパッと切り替える
@@ -2334,7 +2334,7 @@ function switchDai(to, wrapDir, still) {
   const from = state.cur;
   state.cur = to;
   save(); render();
-  slideOn('calcDais', from, to, dir);
+  if (slide) slideOn('calcDais', from, to, dir); // 電卓の見出しの黒がニュッと動くのは、払って移った時だけ（押した時はパッと）
   // 閉じた画面では、台が変わったと分かるように「大物：n箇所」を一瞬だけ消す（2026-12-05。点滅を2回するのではなく、パッと消えてすぐ戻る）
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
     document.getElementById('listTitle').animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 150 });
