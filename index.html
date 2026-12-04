@@ -2340,7 +2340,7 @@ function switchDai(to, wrapDir, still, slide) {
   if (slide) slideOn('calcDais', from, to, dir); // 電卓の見出しの黒がニュッと動くのは、払って移った時だけ（押した時はパッと）
   // 閉じた画面では、台が変わったと分かるように「大物：n箇所」を一瞬だけ消す（2026-12-05。点滅を2回するのではなく、パッと消えてすぐ戻る）
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    document.getElementById('listTitle').animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 150 });
+    document.getElementById('listTitle').animate([{ opacity: .4 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); // 控えめに：消し切らず、薄くなってすっと戻る
   if (!still && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     document.getElementById('bigList').animate(
       [{ transform: `translateX(${dir * 70}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
