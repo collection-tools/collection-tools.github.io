@@ -456,12 +456,13 @@ body.lock { overflow: hidden; }
 .pager::-webkit-scrollbar { display: none; }
 .page {
   flex: 0 0 100%; scroll-snap-align: start; overflow-y: auto; overscroll-behavior: contain;
-  padding: 14px 12px 16px; -webkit-user-select: text; user-select: text;
+  padding: 14px 12px calc(16px + env(safe-area-inset-bottom)); -webkit-user-select: text; user-select: text;
 }
 .page h3 { font-size: 15px; margin: 0 0 12px; color: var(--accent); }
+/* 何ページ目か。下だと目に入らないので、上（タブのすぐ下）に置く（2026-12-06） */
 .pager-foot {
   flex: none; text-align: center; font-size: 13px; color: var(--text2);
-  padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border);
+  padding: 8px 0; border-bottom: 1px solid var(--border);
 }
 table { width: 100%; max-width: 100%; border-collapse: collapse; font-size: 14px; background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--border); }
 th { background: var(--card2); color: var(--text2); font-weight: 600; font-size: 12px; text-align: left; padding: 7px 8px; }
@@ -664,8 +665,8 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
     <button class="burger" data-close aria-label="閉じる">✕</button>
   </div>
   <div class="dpane" id="panePrice">
-  <div class="pager" id="pager"></div>
   <div class="pager-foot" id="pagerFoot"></div>
+  <div class="pager" id="pager"></div>
   </div>
   <div class="dpane" id="panePost" hidden></div>
 </aside>
