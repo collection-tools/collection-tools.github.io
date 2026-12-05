@@ -2191,7 +2191,7 @@ function closeAll() {
 }
 // ドロワーのタブ：料金表・ポスト位置・マニュアル。ポスト位置とマニュアルは最初に開いた時だけ読みこむ
 // マニュアルは Firebase Hosting に置いてある（本拠地の shigoto/manual/build.sh が配信する。GitHubには置かない）
-const MANUAL_URL = 'https://shuushuu-mutsuki.web.app/nWa269ClXhA07cML6l1ryGmE/';
+const MANUAL_URL = 'https://collection-tools-shuushuu.web.app/nWa269ClXhA07cML6l1ryGmE/';
 const panePost = document.getElementById('panePost'), paneManual = document.getElementById('paneManual');
 function drawerTab(which) {
   document.getElementById('tabPrice').classList.toggle('on', which === 'price');
@@ -2468,7 +2468,7 @@ bigListEl.addEventListener('contextmenu', e => { if (e.target.closest('.srow')) 
 // 合言葉ごとに1日1つの文書 rooms/{合言葉}/days/{日付}。中身は goal（総量）と d0〜d4（台ごとの pts・bigs・next）
 // 変えた台だけを書くので、別々の台をほかの人が同時に打っても消し合わない（同じ台を同時に打つと後のほうが残る）
 // いま見ている台（cur）は端末ごと。共有しない
-const FB = { apiKey: 'AIzaSyASQBbHbG8HkeTYMkIDKVALfMKiqXj_MjE', authDomain: 'shuushuu-mutsuki.firebaseapp.com', projectId: 'shuushuu-mutsuki', appId: '1:392529089773:web:ad1af9fc35ef9faa7fa8e4' };
+const FB = { apiKey: 'AIzaSyBQMvLOQzcYvvsLaxuCSzHNeF1alrYyvhc', authDomain: 'collection-tools-shuushuu.firebaseapp.com', projectId: 'collection-tools-shuushuu', appId: '1:191140011143:web:52048f292ec90fb4bd6c22' };
 const FBV = '10.12.2';
 let room = '';
 try { room = localStorage.getItem('shuushuu3-room') || ''; } catch (e) {}
