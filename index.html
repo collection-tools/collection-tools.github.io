@@ -2472,7 +2472,7 @@ const FB = { apiKey: 'AIzaSyASQBbHbG8HkeTYMkIDKVALfMKiqXj_MjE', authDomain: 'shu
 const FBV = '10.12.2';
 let room = '';
 try { room = localStorage.getItem('shuushuu3-room') || ''; } catch (e) {}
-let fs = null, unsub = null, online = false, subDate = null;
+let fs = null, unsub = null, online = false;
 async function fsLib() {
   if (fs) return fs;
   const [{ initializeApp }, f] = await Promise.all([
@@ -2482,7 +2482,9 @@ async function fsLib() {
   fs = { ...f, db: f.getFirestore(initializeApp(FB)) };
   return fs;
 }
-const dayRef = () => fs.doc(fs.db, 'rooms', room, 'days', state.date);
+// 共有コードごとに文書は1つだけ（rooms/{共有コード}）。日付では分けない（2026-12-05 作者）
+// ✕で消した物は、いつ消してもクラウドからも消える。前は1日1文書（rooms/{コード}/days/{日付}）で、日をまたぐと前の日の文書がそのまま残っていた
+const roomRef = () => fs.doc(fs.db, 'rooms', room);
 const toDoc = st => { const o = {}; if (st.goal) o.goal = st.goal; st.dais.forEach((d, i) => { o['d' + i] = d; }); return o; };
 function fromDoc(data) {
   const dais = [];
@@ -2495,39 +2497,37 @@ function fromDoc(data) {
 function push(beforeJSON) {
   if (!room || !fs) return;
   const a = JSON.parse(beforeJSON), out = {};
-  if (a.date !== state.date) { fs.setDoc(dayRef(), toDoc(state)).catch(() => {}); subscribe(); return; }
   if ((a.goal || 0) !== (state.goal || 0)) out.goal = state.goal || fs.deleteField();
   state.dais.forEach((d, i) => { if (JSON.stringify(d) !== JSON.stringify(a.dais[i])) out['d' + i] = d; });
   // merge だと台の中身が足し合わされて、外した「済」などがクラウドに残り続ける。変えた台はまるごと置きかえる（mergeFields）
-  if (Object.keys(out).length) fs.setDoc(dayRef(), out, { mergeFields: Object.keys(out) }).catch(() => {});
+  if (Object.keys(out).length) fs.setDoc(roomRef(), out, { mergeFields: Object.keys(out) }).catch(() => {});
 }
-async function startDay() {
-  const d = state.date;
+// まだ1つの文書が無い共有コード：前の作りの日付の文書があれば、一番新しい日の分を持ってくる（無ければこの端末の分）
+async function startRoom() {
+  const r = room;
   if (!carry) {
     try {
-      const q = fs.query(fs.collection(fs.db, 'rooms', room, 'days'), fs.where(fs.documentId(), '<', d), fs.orderBy(fs.documentId(), 'desc'), fs.limit(1));
-      const s = await fs.getDocs(q);
-      if (!s.empty && state.date === d) { fromDoc(s.docs[0].data()); save(); render(); }
+      // 新しい順の並べ替えはクラウドに索引が要るので、全部取って（1日1つなので数十件）最後の日を使う
+      const s = await fs.getDocs(fs.collection(fs.db, 'rooms', r, 'days'));
+      const last = s.docs.sort((x, y) => x.id < y.id ? -1 : 1).pop();
+      if (last && room === r) { fromDoc(last.data()); save(); render(); }
     } catch (e) {}
   }
-  if (state.date === d && hasContent(state)) fs.setDoc(dayRef(), toDoc(state)).catch(() => {});
+  if (room === r && hasContent(state)) fs.setDoc(roomRef(), toDoc(state)).catch(() => {});
 }
 async function subscribe() {
   if (unsub) { unsub(); unsub = null; }
   online = false;
   if (!room) { render(); return; }
   try { await fsLib(); } catch (e) { render(); return; }
-  subDate = state.date;
   let first = true;
-  unsub = fs.onSnapshot(dayRef(), { includeMetadataChanges: false }, snap => {
+  unsub = fs.onSnapshot(roomRef(), { includeMetadataChanges: false }, snap => {
     online = true;
     if (snap.metadata.hasPendingWrites) { render(); return; } // 自分が書いた分の折り返しは無視
     if (!snap.exists()) {
-      // まだ誰も打っていない日：この端末の分があれば、それを最初の中身にする
-      // 日付が変わっても中身は残す：クラウドにある一番新しい前の日の文書を今日の分へ引き継ぐ（無ければこの端末の分）
-      if (first) startDay();
+      if (first) startRoom();
     } else if (first && carry) {
-      fs.setDoc(dayRef(), toDoc(state)).catch(() => {}); // ローカルから持ってきた分で、共有側の今日の分を置きかえる
+      fs.setDoc(roomRef(), toDoc(state)).catch(() => {}); // ローカルから持ってきた分で、共有側の中身を置きかえる
     } else {
       fromDoc(snap.data()); save();
     }
@@ -2537,8 +2537,6 @@ async function subscribe() {
   }, () => { online = false; render(); });
   render();
 }
-// 日付が変わったら、新しい日の文書を見に行く
-setInterval(() => { if (room && subDate && subDate !== today()) { if (state.date !== today()) { state.date = today(); history = []; redo = []; save(); } subscribe(); } }, 60000);
 
 // ===== ルームを選ぶ =====
 // この端末で使った共有コード。新しく足したものほど前（移っても並びは変えない）
@@ -2556,13 +2554,13 @@ function renderRooms() {
 }
 // ルームを移る。いまのルームの中身はそのまま残して、移った先の中身を出す。1つ戻すは移った先では使わない
 const hasContent = st => !!(st.goal || st.dais.some(d => d.pts.length || d.bigs.length));
-let carry = false; // ローカルから持ってきた中身を、共有側の今日の分に上書きで入れる（最初の1回だけ）
+let carry = false; // ローカルから持ってきた中身を、共有側に上書きで入れる（最初の1回だけ）
 function goRoom(r) {
   if (r === room) { closeAll(); return; }
-  // ローカルから共有へ移る時、いまの中身があれば「持っていく？」と聞く。持っていくなら共有側の今日の分は上書きされる
+  // ローカルから共有へ移る時、いまの中身があれば「持っていく？」と聞く。持っていくなら共有側の中身は上書きされる
   if (r && !room && hasContent(state)) {
     const from = JSON.parse(JSON.stringify(state));
-    ask(`いまのこの端末の台と総量を、「${r}」に持っていく？\n共有側に今日の分があれば、上書きされて消える。`, () => moveRoom(r, from), '持っていく', '持っていかない');
+    ask(`いまのこの端末の台と総量を、「${r}」に持っていく？\n共有側に中身があれば、上書きされて消える。`, () => moveRoom(r, from), '持っていく', '持っていかない');
     document.getElementById('askNo').onclick = e => { e.stopPropagation(); document.getElementById('ask').classList.remove('on'); moveRoom(r); };
     return;
   }

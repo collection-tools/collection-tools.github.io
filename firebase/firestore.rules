@@ -1,8 +1,14 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 収集3の共有。合言葉（2文字以上）ごとに1日1つの文書。合言葉を知っている人は誰でも読み書きできる
-    // ログインは無し。合言葉そのものが鍵。消すことはできない（日付が変われば次の文書に移るだけ）
+    // 収集の共有。合言葉（2文字以上）ごとに文書は1つ（2026-12-05から。日付では分けない）
+    // 合言葉を知っている人は誰でも読み書きできる。ログインは無し。合言葉そのものが鍵。文書ごと消すことはできない
+    match /rooms/{room} {
+      allow read: if room.size() >= 2;
+      allow create, update: if room.size() >= 2 && room.size() <= 64
+        && request.resource.data.keys().size() <= 21;
+    }
+    // 前の作り（1日1文書）。古い版のアプリがまだ書くことがあるので残す。新しい版は引っ越しの時に一番新しい日を読むだけ
     match /rooms/{room}/days/{day} {
       allow read: if room.size() >= 2;
       allow create, update: if room.size() >= 2 && room.size() <= 64
