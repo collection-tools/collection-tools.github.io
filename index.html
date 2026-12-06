@@ -970,8 +970,8 @@ function render() {
     : `--p<small>/--p</small>`; // 総量を打つ前は、電卓で足しても動かさない
   if (padIn()) padAmount(); else setAmount(pt(total)); // テンキーで打っている間は、打った数字をここに出す
   document.getElementById('heroLabel').textContent = `${state.cur + 1}台目の容積ポイント`;
-  // 件数はポイントを入れた回数。大物は数えない
-  document.getElementById('heroCount').textContent = `${dai.pts.length}件`;
+  // 件数はポイントを入れた回数。大物とひいた分（マイナス）は数えない
+  document.getElementById('heroCount').textContent = `${dai.pts.filter(y => y > 0).length}件`;
   paintRecent();
 
   // ニュッと動いている黒（.slide）は、描き直しても消さずに付け直す（共有の折り返しで描き直されると、途中で消えてチカチカする）
@@ -1688,7 +1688,7 @@ document.getElementById('subDests').onclick = e => {
   subDest = b.dataset.dest === 'rest' ? 'rest' : +b.dataset.dest;
   paintSub(); document.getElementById('padAdd').classList.toggle('still', !padWillMove());
 };
-// 今の台の合計から yen 減らす。新しい分から順に削る（合計が合えばいい）。合計より多くは引けない
+// 今の台の合計から yen 減らす。マイナスの1件として積む。合計より多くは引けない
 // ひく：今の台から減らして、選んだ移し先（残り／ほかの台）へ回す。5台目の移し先は1〜4台目
 // 移し先に置けるか（今の台の合計より多くは引けない。移し先は999pまで）
 function subOK(yen) {
@@ -1704,12 +1704,7 @@ function subPts(yen) {
     fixAuto();
     // 「残りへ」：残りを自動で見せている別の台があれば、その数字で確定しておく（減らした分がその台に乗らず、残りに出る）
     if (dest === 'rest' && a >= 0 && a !== state.cur) state.dais[a].pts = [val(a)];
-    const pts = cur().pts;
-    let rest = yen;
-    while (rest > 0 && pts.length) {
-      const last = pts[pts.length - 1];
-      if (last <= rest) { rest -= last; pts.pop(); } else { pts[pts.length - 1] = last - rest; rest = 0; }
-    }
+    cur().pts.push(-yen); // ひいた分は「-21」として1つ積む（前に足した数字は書き換えない。記録と「ひく」の上にそのまま出る）
     if (dest !== 'rest') {
       const dp = state.dais[dest].pts;
       if (dest === a) state.dais[dest].pts = [dv + yen]; else dp.push(yen); // 残りを見せていた台は、その数字に足して確定
