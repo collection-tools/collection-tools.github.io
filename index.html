@@ -936,6 +936,16 @@ const daime = i => `${i+1}台目`;
 // 容積ポイント：料金の百円単位（1,300円→13p）。メモの「④216」と同じ数え方
 const pt = n => (n / 100).toLocaleString('ja-JP');
 const sum = d => d.pts.reduce((a, p) => a + p, 0);
+// 件数：ポイントを入れた回数。大物は数えない。ひいた分（マイナス）は数えず、前に足したのと同じ数字をひいた時は、その1件を消したことにして1つ減らす
+function kensu(d) {
+  const left = []; // まだ消されていない、足した分
+  for (const y of d.pts) {
+    if (y > 0) { left.push(y); continue; }
+    const k = left.lastIndexOf(-y);
+    if (k >= 0) left.splice(k, 1);
+  }
+  return left.length;
+}
 const cur = () => state.dais[state.cur];
 // 総量を打っていて、まだ0pの台が1つだけなら、残りはその台の分に決まる。その台は残りを点数として見せる
 // （打っておくわけではないので、ほかの台を直せば一緒に変わる。その台に打てば打った数字になる）
@@ -970,8 +980,7 @@ function render() {
     : `--p<small>/--p</small>`; // 総量を打つ前は、電卓で足しても動かさない
   if (padIn()) padAmount(); else setAmount(pt(total)); // テンキーで打っている間は、打った数字をここに出す
   document.getElementById('heroLabel').textContent = `${state.cur + 1}台目の容積ポイント`;
-  // 件数はポイントを入れた回数。大物とひいた分（マイナス）は数えない
-  document.getElementById('heroCount').textContent = `${dai.pts.filter(y => y > 0).length}件`;
+  document.getElementById('heroCount').textContent = `${kensu(dai)}件`;
   paintRecent();
 
   // ニュッと動いている黒（.slide）は、描き直しても消さずに付け直す（共有の折り返しで描き直されると、途中で消えてチカチカする）
