@@ -1273,7 +1273,8 @@ function restHTML() {
 function buzz() { if (navigator.vibrate) navigator.vibrate(15); }
 // 電卓（金額のチップ・＋・1つ戻す）の触覚は 2026-12-05 にやめた（作者：気持ちよくない）。スカウターの数字が降りてくる動きも戻る
 // ロック中だけ触覚を重ねる所（触っても何も変わらない所。押すとコツンと来て、南京錠が揺れる）
-const LOCK_SEL = '#resetAll, #undo, #redo, .add-big, #calcOpen, #restBtn, .srow, .room-del, .dai-chip.on';
+// 現場の行（.srow）には重ねない：スイッチが指のなぞりを自分で受けてしまい、ロック中に一覧をスクロールできなくなる（行の隙間しか効かない）
+const LOCK_SEL = '#resetAll, #undo, #redo, .add-big, #calcOpen, #restBtn, .room-del, .dai-chip.on';
 function addHaptic(el) {
   if (el.querySelector(':scope > .hsw')) return;
   if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
