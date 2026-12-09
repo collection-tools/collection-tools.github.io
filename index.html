@@ -1412,7 +1412,8 @@ moveMenu.addEventListener('click', e => {
   });
   buzz();
 });
-document.addEventListener('click', e => { if (moveMenu.classList.contains('on') && !e.target.closest('[data-smove]') && !e.target.closest('#moveMenu')) closeMoveMenu(); }, true);
+// メニューの外はどこを押しても閉じるだけ。押した先（現場の行・✕・＋など）は動かさない
+document.addEventListener('click', e => { if (moveMenu.classList.contains('on') && !e.target.closest('[data-smove]') && !e.target.closest('#moveMenu')) { closeMoveMenu(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 // 一覧の行を押すと、その現場の大物登録が開く（直す）。右端の✕で現場ごと消す（1つ戻すで戻せる）
 let placeS = null;
 function savePlace() {
