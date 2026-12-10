@@ -341,7 +341,9 @@ main > section { flex: 1; min-height: 0; display: flex; flex-direction: column; 
 .recent .rc { height: 17px; line-height: 17px; text-align: center; font-size: 13px; font-weight: 700; color: #b4b4b0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .recent .up { animation: rc-up .38s cubic-bezier(.2,.7,.3,1); }
 @keyframes rc-up { from { transform: translateY(17px); } }
-@media (prefers-reduced-motion: reduce) { .recent .up { animation: none; } }
+.recent .down { animation: rc-down .38s cubic-bezier(.2,.7,.3,1) forwards; } /* 1つ戻した時は逆向き。終わりの形で止めておき、並べ直すまでチラつかせない */
+@keyframes rc-down { to { transform: translateY(17px); } }
+@media (prefers-reduced-motion: reduce) { .recent .up, .recent .down { animation: none; } }
 .hero-side { position: absolute; top: 14px; right: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .sites-btn {
   border: 1px solid var(--text); background: var(--card); color: var(--text); border-radius: 999px;
@@ -1846,17 +1848,26 @@ document.getElementById('padAdd').onclick = () => {
 };
 
 // 「ひく」の上の直近2つ。同じ台で1つ増えた時だけ、3つ描いて下から上へ流す（いちばん上はフェードの外へ抜ける）
-let recentWas = null;
+let recentWas = null, recentPts = [];
 function paintRecent() {
   const pts = cur().pts, k = `${state.cur}|${pts.length}|${pts.join()}`;
   if (k === recentWas) return; // 同じ中身の描き直し（共有の折り返しなど）では、流れている途中を消さない
-  const [wd, wn] = (recentWas || '').split('|').map(Number);
-  recentWas = k;
+  const [wd, wn] = (recentWas || '').split('|').map(Number), was = recentPts;
+  recentWas = k; recentPts = pts.slice();
   const grow = wd === state.cur && pts.length === wn + 1;
+  // 1つ戻した時（最後の1つだけ消えた）：消えた行を下に残したまま全体を下へ流して、上から1つ前の行を入れる
+  const shrink = wd === state.cur && pts.length === wn - 1 && was.length === wn && pts.every((y, i) => y === was[i]);
   const row = y => `<div class="rc">${y < 0 ? '' : '+'}${pt(y)}p</div>`;
   const el = document.getElementById('recent');
-  el.innerHTML = `<div>${pts.map(row).join('')}</div>`; // 全部並べて、なぞればさかのぼれる
-  el.scrollTop = el.scrollHeight - el.clientHeight; // 見せるのは、いちばん下（最新の2つ）
+  clearTimeout(paintRecent.t);
+  const draw = list => { el.innerHTML = `<div>${list.map(row).join('')}</div>`; el.scrollTop = el.scrollHeight - el.clientHeight; }; // 全部並べて、なぞればさかのぼれる。見せるのは、いちばん下（最新の2つ）
+  if (shrink && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    draw(was); // まだ消えた行が見えている形から
+    el.firstChild.classList.add('down');
+    paintRecent.t = setTimeout(() => { if (recentWas === k) draw(pts); }, 380); // 流れ終わったら、消えた行を外して並べ直す
+    return;
+  }
+  draw(pts);
   // 流す動きは、いちばん下へ合わせた「あと」で付ける。先に付けると、下へずらした17px分までスクロールが届いてしまい、
   // 動きが終わっても戻らず、新しい行が1段上（薄い所）に出たままになる（iPhoneで起きた）
   if (grow) el.firstChild.classList.add('up');
