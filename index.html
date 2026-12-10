@@ -1927,8 +1927,9 @@ document.getElementById('padToMove').onclick = e => {
 document.getElementById('restBtn').onclick = () => { padMode = 'goal'; openPanel('padSheet'); };
 // いま見ている台の最後の変更が、記録の何番目か（無ければ -1）
 function undoStep() {
-  const c = state.cur, now = JSON.stringify(state.dais[c]);
-  for (let i = history.length - 1; i >= 0; i--) if (JSON.stringify(JSON.parse(history[i]).dais[c]) !== now) return i;
+  // 残りが勝手に入る台は中身が空のまま数字だけ出るので、「残りの台かどうか」が変わった所も変わり目に数える
+  const c = state.cur, now = JSON.stringify(state.dais[c]), auto = autoDai() === c;
+  for (let i = history.length - 1; i >= 0; i--) { const h = JSON.parse(history[i]); if (JSON.stringify(h.dais[c]) !== now || (autoDai(h) === c) !== auto) return i; }
   return -1;
 }
 // 電卓の「1つ戻す」を今押したら、今の台の金額が動くか
@@ -1995,9 +1996,21 @@ document.getElementById('calcReset').onclick = () => {
   // 打ち直した方が決まれば、もう片方には総量からの残りが自動で入る
   const c = state.cur, open = [0, 1, 2, 3].filter(i => state.dais[i] && !state.dais[i].done);
   const o = c < 4 && open.length === 2 && open.includes(c) ? open.find(i => i !== c) : -1;
-  const pair = o >= 0 && state.dais[o].pts.length > 0;
+  let pair = o >= 0 && state.dais[o].pts.length > 0, p = o;
+  // 残りが勝手に入った台（まだ何も打っていない）：その台を埋めた原因の、直前に打った台を一緒にまっさらにする
+  // 履歴を新しい方からたどり、この台が「残りの台」になった変更を探す。そこで0pから点が入った台が相手
+  if (!cur().pts.length && !pair && c === autoDai()) {
+    const after = [...history.map(x => JSON.parse(x)), state];
+    for (let i = after.length - 1; i > 0 && !pair; i--) {
+      const a = after[i - 1], b = after[i];
+      if (autoDai(a) === c || autoDai(b) !== c) continue;
+      const j = [0, 1, 2, 3].find(k => k !== c && a.dais[k] && !sum(a.dais[k]) && sum(b.dais[k]));
+      if (j !== undefined && state.dais[j] && !state.dais[j].done && state.dais[j].pts.length) { pair = true; p = j; }
+      break;
+    }
+  }
   if (!cur().pts.length && !pair) return;
-  change(() => { cur().pts = []; if (pair) state.dais[o].pts = []; });
+  change(() => { cur().pts = []; if (pair) state.dais[p].pts = []; });
 };
 // 台の行き来は「n台目」のチップで。全てリセットだけ確認を出す。押し間違えたら「1つ戻す」で元に戻る
 document.getElementById('resetAll').onclick = () => {
