@@ -329,11 +329,15 @@ main > section { flex: 1; min-height: 0; display: flex; flex-direction: column; 
   font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer;
 }
 .sub-btn.on { background: var(--red); border-color: var(--red); color: #fff; }
-/* 「ひく」の上に、直近で足した（ひいた）2つを薄く小さく。上の段は上半分がフェード。足すと下から入って上へ流れる */
+/* 「ひく」の上に、直近で足した（ひいた）2つを薄く小さく。上の段は上半分がフェード。足すと下から入って上へ流れる
+   上下になぞると、前に足した分までさかのぼれる（慣性つき）。足した時は、いちばん下（最新）に戻る */
 .sub-wrap { flex: none; position: relative; display: flex; }
-.recent { position: absolute; left: 16px; right: 0; bottom: calc(100% + 2px); height: 34px; overflow: hidden; pointer-events: none;
-  display: flex; flex-direction: column; justify-content: flex-end;
+.recent { position: absolute; left: 16px; right: 0; bottom: calc(100% + 2px); height: 34px;
+  overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y;
+  display: flex; flex-direction: column;
   -webkit-mask-image: linear-gradient(to bottom, transparent 8%, #000 26%); mask-image: linear-gradient(to bottom, transparent 8%, #000 26%); }
+.recent::-webkit-scrollbar { display: none; }
+.recent > div { margin-top: auto; } /* 少ない時は下に寄せる（justify-content: flex-end だと上へさかのぼれなくなる） */
 .recent .rc { height: 17px; line-height: 17px; text-align: center; font-size: 13px; font-weight: 700; color: #b4b4b0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .recent .up { animation: rc-up .38s cubic-bezier(.2,.7,.3,1); }
 @keyframes rc-up { from { transform: translateY(17px); } }
@@ -1841,13 +1845,15 @@ document.getElementById('padAdd').onclick = () => {
 // 「ひく」の上の直近2つ。同じ台で1つ増えた時だけ、3つ描いて下から上へ流す（いちばん上はフェードの外へ抜ける）
 let recentWas = null;
 function paintRecent() {
-  const pts = cur().pts, k = `${state.cur}|${pts.length}|${pts.slice(-2).join()}`;
+  const pts = cur().pts, k = `${state.cur}|${pts.length}|${pts.join()}`;
   if (k === recentWas) return; // 同じ中身の描き直し（共有の折り返しなど）では、流れている途中を消さない
   const [wd, wn] = (recentWas || '').split('|').map(Number);
   recentWas = k;
   const grow = wd === state.cur && pts.length === wn + 1;
   const row = y => `<div class="rc">${y < 0 ? '' : '+'}${pt(y)}p</div>`;
-  document.getElementById('recent').innerHTML = `<div${grow ? ' class="up"' : ''}>${pts.slice(grow ? -3 : -2).map(row).join('')}</div>`;
+  const el = document.getElementById('recent');
+  el.innerHTML = `<div${grow ? ' class="up"' : ''}>${pts.map(row).join('')}</div>`; // 全部並べて、なぞればさかのぼれる
+  el.scrollTop = el.scrollHeight; // 見せるのは、いちばん下（最新の2つ）
 }
 // 時計：この台で足したポイントを、新しい順に縦に並べる（右は、そこまでの合計）
 function renderLog() {
@@ -2325,7 +2331,7 @@ document.querySelectorAll('.late-press').forEach(sh => {
   let sx = 0, sy = 0, moved = false, swallow = false, inBody = false;
   sh.addEventListener('click', e => { if (swallow) { e.stopPropagation(); e.preventDefault(); } }, true);
   sh.addEventListener('touchstart', e => {
-    moved = false; inBody = e.touches.length === 1 && !!e.target.closest('#calcBody') && !e.target.closest('#ptsPop');
+    moved = false; inBody = e.touches.length === 1 && !!e.target.closest('#calcBody') && !e.target.closest('#ptsPop, #recent'); // 直近の欄をなぞっても台は移らない
     sx = e.touches[0].clientX; sy = e.touches[0].clientY;
   }, { passive: true });
   sh.addEventListener('touchmove', e => {
