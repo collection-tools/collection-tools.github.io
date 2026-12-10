@@ -1855,8 +1855,11 @@ function paintRecent() {
   const grow = wd === state.cur && pts.length === wn + 1;
   const row = y => `<div class="rc">${y < 0 ? '' : '+'}${pt(y)}p</div>`;
   const el = document.getElementById('recent');
-  el.innerHTML = `<div${grow ? ' class="up"' : ''}>${pts.map(row).join('')}</div>`; // 全部並べて、なぞればさかのぼれる
-  el.scrollTop = el.scrollHeight; // 見せるのは、いちばん下（最新の2つ）
+  el.innerHTML = `<div>${pts.map(row).join('')}</div>`; // 全部並べて、なぞればさかのぼれる
+  el.scrollTop = el.scrollHeight - el.clientHeight; // 見せるのは、いちばん下（最新の2つ）
+  // 流す動きは、いちばん下へ合わせた「あと」で付ける。先に付けると、下へずらした17px分までスクロールが届いてしまい、
+  // 動きが終わっても戻らず、新しい行が1段上（薄い所）に出たままになる（iPhoneで起きた）
+  if (grow) el.firstChild.classList.add('up');
 }
 // 時計：この台で足したポイントを、新しい順に縦に並べる（右は、そこまでの合計）
 function renderLog() {
