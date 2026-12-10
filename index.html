@@ -1616,7 +1616,10 @@ document.addEventListener('click', e => {
     if (!drag) return;
     const br = box.getBoundingClientRect();
     const v = px > br.right - 36 ? 6 : px < br.left + 36 ? -6 : 0;
-    if (v) { box.scrollLeft += v; place(); }
+    // 流せるのは、札が本来並んでいる幅まで。つかんだ札が右へはみ出すと、ブラウザが幅を伸ばして無限に流れていた
+    const end = Math.max(0, Math.max(...[...box.children].map(x => x.offsetLeft + x.offsetWidth)) - box.clientWidth);
+    const nl = Math.min(end, Math.max(0, box.scrollLeft + v));
+    if (nl !== box.scrollLeft) { box.scrollLeft = nl; place(); }
     raf = requestAnimationFrame(tick);
   };
   box.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
