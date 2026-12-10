@@ -332,10 +332,10 @@ main > section { flex: 1; min-height: 0; display: flex; flex-direction: column; 
 /* 「ひく」の上に、直近で足した（ひいた）2つを薄く小さく。上の段は上半分がフェード。足すと下から入って上へ流れる
    上下になぞると、前に足した分までさかのぼれる（慣性つき）。足した時は、いちばん下（最新）に戻る */
 .sub-wrap { flex: none; position: relative; display: flex; }
-.recent { position: absolute; left: 16px; right: 0; bottom: calc(100% + 2px); height: 34px;
+.recent { position: absolute; left: 4px; right: -8px; bottom: calc(100% + 2px); height: 46px; /* 当たり判定は「ひく」より左右に少し広く、上にも少し高く。見える行は下の2つのまま */
   overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y;
   display: flex; flex-direction: column;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 8%, #000 26%); mask-image: linear-gradient(to bottom, transparent 8%, #000 26%); }
+  -webkit-mask-image: linear-gradient(to bottom, transparent 15px, #000 21px); mask-image: linear-gradient(to bottom, transparent 15px, #000 21px); }
 .recent::-webkit-scrollbar { display: none; }
 .recent > div { margin-top: auto; } /* 少ない時は下に寄せる（justify-content: flex-end だと上へさかのぼれなくなる） */
 .recent .rc { height: 17px; line-height: 17px; text-align: center; font-size: 13px; font-weight: 700; color: #b4b4b0; font-variant-numeric: tabular-nums; white-space: nowrap; }
