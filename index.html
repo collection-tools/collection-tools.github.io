@@ -502,6 +502,8 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
   border-radius: 20px; transform: translate(-50%, -50%);
 }
 .sheet.center.on { transform: translate(-50%, -50%); box-shadow: 0 0 0 100vmax rgba(0,0,0,0.4); } /* 浮かんでいる間は、周りをさらに暗くする */
+/* 暗くした周りは影なので、指が素通りして下の画面（電卓のキーなど）が押せていた。透明な壁を敷いて止める */
+.sheet.center.on::before { content: ''; position: absolute; inset: -100vmax; z-index: -1; }
 .sheet.center .sheet-body { padding: 16px; }
 .sheet.center .sites { margin-bottom: 0; }
 .sheet-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 8px; }
@@ -2245,6 +2247,12 @@ document.getElementById('burger').onclick = () => {
   showPage(1); // いつも1ページ目から
 };
 scrim.onclick = closeAll;
+// 真ん中の画面の外（暗い所）を押したら、その画面を閉じる（電卓の上のテンキーなら、テンキーだけ）
+document.querySelectorAll('.sheet.center').forEach(el => el.addEventListener('click', e => {
+  if (e.target !== el) return;
+  const r = el.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeAll();
+}));
 
 // 大物登録（下に払って閉じる動きは無い。左右に払うと現場送り）
 const bigSheet = document.getElementById('bigSheet');
