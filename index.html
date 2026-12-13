@@ -959,6 +959,8 @@ const cur = () => state.dais[state.cur];
 // （打っておくわけではないので、ほかの台を直せば一緒に変わる。その台に打てば打った数字になる）
 function autoDai(st = state) {
   if (!st.goal) return -1;
+  // 0pの所へ「ひく」でほかの台からもらっただけの台がある間は、残りを勝手に入れない（その台にじかに打てば、ふつうの台に戻る）
+  if (st.dais.some(d => d.got && sum(d))) return -1;
   const empty = st.dais.map((d, i) => sum(d) ? -1 : i).filter(i => i >= 0);
   const rest = st.goal * 100 - st.dais.reduce((a, d) => a + sum(d), 0);
   return empty.length === 1 && rest > 0 ? empty[0] : -1;
@@ -1360,6 +1362,7 @@ function change(fn) {
   if (state.date !== today()) { state.date = today(); history = []; redo = []; }
   if (!redoing) redo = [];
   snap(); const before = history[history.length - 1]; fn();
+  state.dais.forEach(d => { if (d.got && !sum(d)) delete d.got; }); // 0pに戻った台の「もらっただけ」の印は外す
   // 済の台は金額を動かさない（打つ・ひく・移す、どれでも）。動いたら、やらなかったことにして震える
   const b0 = JSON.parse(before);
   // 残りを自動で見せていた台を、見せていた数字のまま確定しただけなら動いたことにしない
@@ -1560,7 +1563,7 @@ document.addEventListener('click', e => {
   } else if (b.dataset.price) {
     if (subMode) { if (!subPts(+b.dataset.price)) { shakeNg(b); return; } buzz(); return; }
     if (over999(+b.dataset.price)) { shakeNg(b); return; }
-    change(() => { fixAuto(); cur().pts.push(+b.dataset.price); }); buzz();
+    change(() => { fixAuto(); delete cur().got; cur().pts.push(+b.dataset.price); }); buzz();
   } else if (b.dataset.tier) {
     if (lockBlock(b)) return;
     // 押したらその場でこの台に登録。点数とは関係ない
@@ -1729,7 +1732,7 @@ function subPts(yen) {
     cur().pts.push(-yen); // ひいた分は「-21」として1つ積む（前に足した数字は書き換えない。記録と「ひく」の上にそのまま出る）
     if (dest !== 'rest') {
       const dp = state.dais[dest].pts;
-      if (dest === a) state.dais[dest].pts = [dv + yen]; else dp.push(yen); // 残りを見せていた台は、その数字に足して確定
+      if (dest === a) state.dais[dest].pts = [dv + yen]; else { if (!dv) state.dais[dest].got = true; dp.push(yen); } // 残りを見せていた台は、その数字に足して確定。0pだった台は「もらっただけ」の印をつける
     }
   }) !== false;
 }
@@ -1831,7 +1834,7 @@ document.getElementById('padAdd').onclick = () => {
     // 打った数字をそのままこの台の点数にする（電卓で足した分は1つにまとまる）
     // 自明な台（残り）は、同じ数字でも打てばその数字で確定する
     if (n * 100 !== val(state.cur) || state.cur === autoDai()) {
-      change(() => { cur().pts = n ? [n * 100] : []; });
+      change(() => { delete cur().got; cur().pts = n ? [n * 100] : []; });
     }
     buzz(); closeAll(); return;
   }
@@ -1843,7 +1846,7 @@ document.getElementById('padAdd').onclick = () => {
   }
   if (over999(n * 100)) { shakeNg(document.getElementById('padAdd')); return; }
   padVal = ''; renderPad();
-  change(() => { fixAuto(); cur().pts.push(n * 100); }); buzz();
+  change(() => { fixAuto(); delete cur().got; cur().pts.push(n * 100); }); buzz();
   closeAll();
 };
 
@@ -1916,7 +1919,7 @@ function padBack() {
   if (typed === '') { render(); return; }
   const n = +typed;
   if (n * 100 !== val(state.cur) || state.cur === autoDai()) {
-    change(() => { cur().pts = n ? [n * 100] : []; });
+    change(() => { delete cur().got; cur().pts = n ? [n * 100] : []; });
     buzz();
   } else render();
 }
