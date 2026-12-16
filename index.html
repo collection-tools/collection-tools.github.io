@@ -629,12 +629,11 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
 /* 電卓と＋は浮かせて、現場の行がこの下に潜り込むようにする。一覧の下には2つの分だけ余白 */
 #listTab { position: relative; }
 #bigList { padding-bottom: 171px; }
-/* 5台目では見出しの段と「＋」を、すっと薄くして隠す（見出しの場所は空けたまま。一覧が上へ跳ねないように） */
-#listTab.no-big .list-top { opacity: 0; visibility: hidden; transform: translateY(-6px); }
-#listTab.no-big .add-big { opacity: 0; visibility: hidden; transform: translateY(18px) scale(.92); pointer-events: none; }
+/* 5台目では見出しの段と「＋」を、その場で一瞬小さくなって消す（位置は動かさない。見出しの場所は空けたまま） */
+#listTab.no-big .list-top > *, #listTab.no-big .add-big { opacity: 0; visibility: hidden; transform: scale(.5); pointer-events: none; }
 /* 動かすのは開いたあとだけ（5台目で開き直した時に、消えていく所を見せない） */
-#listTab.ready .list-top, #listTab.ready .add-big { transition: opacity .24s ease, transform .28s cubic-bezier(.2,.8,.3,1), visibility .28s; }
-@media (prefers-reduced-motion: reduce) { #listTab.ready .list-top, #listTab.ready .add-big { transition: none; } }
+#listTab.ready .list-top > *, #listTab.ready .add-big { transition: opacity .14s ease-in, transform .14s ease-in, visibility .14s; }
+@media (prefers-reduced-motion: reduce) { #listTab.ready .list-top > *, #listTab.ready .add-big { transition: none; } }
 .add-big { position: absolute; z-index: 5; left: 25%; bottom: 30px; box-shadow: 0 0 14px 10px var(--bg); display: flex; align-items: center; justify-content: center; width: 50%; height: 54px; border-radius: 12px; border: none; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 30px; font-weight: 700; cursor: pointer; }
 /* 現場の行：右端に現場ごと消す✕（いつも出ている）。行を長押しするとつかめて、指についてくる */
 .srow { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
