@@ -629,11 +629,8 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
 /* 電卓と＋は浮かせて、現場の行がこの下に潜り込むようにする。一覧の下には2つの分だけ余白 */
 #listTab { position: relative; }
 #bigList { padding-bottom: 171px; }
-/* 5台目では見出しの段と「＋」を、その場で一瞬小さくなって消す（位置は動かさない。見出しの場所は空けたまま） */
-#listTab.no-big .list-top > *, #listTab.no-big .add-big { opacity: 0; visibility: hidden; transform: scale(.5); pointer-events: none; }
-/* 動かすのは開いたあとだけ（5台目で開き直した時に、消えていく所を見せない） */
-#listTab.ready .list-top > *, #listTab.ready .add-big { transition: opacity .08s linear, transform .09s ease-in, visibility .09s; }
-@media (prefers-reduced-motion: reduce) { #listTab.ready .list-top > *, #listTab.ready .add-big { transition: none; } }
+/* 5台目では見出しの段と「＋」をパッと消す（アニメーションは付けない。2026-12-16 作者「パッと消えるでいい」）。見出しの場所は空けたまま */
+#listTab.no-big .list-top > *, #listTab.no-big .add-big { visibility: hidden; pointer-events: none; }
 .add-big { position: absolute; z-index: 5; left: 25%; bottom: 30px; box-shadow: 0 0 14px 10px var(--bg); display: flex; align-items: center; justify-content: center; width: 50%; height: 54px; border-radius: 12px; border: none; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 30px; font-weight: 700; cursor: pointer; }
 /* 現場の行：右端に現場ごと消す✕（いつも出ている）。行を長押しするとつかめて、指についてくる */
 .srow { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -1037,7 +1034,6 @@ function render() {
   // 5台目は大物を登録しない台：見出しの段と「＋」を出さない（2026-12-16 作者「5台目に大物登録できないように」）
   const lTab = document.getElementById('listTab');
   lTab.classList.toggle('no-big', state.cur === 4);
-  if (!lTab.classList.contains('ready')) setTimeout(() => lTab.classList.add("ready"), 60);
   document.getElementById('viewBtn').innerHTML = view === 'ryaku' ? '<b>略</b>/詳' : '略/<b>詳</b>';
   document.getElementById('bigList').innerHTML = listHTML(groups);
 
