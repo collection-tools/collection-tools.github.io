@@ -632,7 +632,7 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
 /* 5台目では見出しの段と「＋」を、その場で一瞬小さくなって消す（位置は動かさない。見出しの場所は空けたまま） */
 #listTab.no-big .list-top > *, #listTab.no-big .add-big { opacity: 0; visibility: hidden; transform: scale(.5); pointer-events: none; }
 /* 動かすのは開いたあとだけ（5台目で開き直した時に、消えていく所を見せない） */
-#listTab.ready .list-top > *, #listTab.ready .add-big { transition: opacity .14s ease-in, transform .14s ease-in, visibility .14s; }
+#listTab.ready .list-top > *, #listTab.ready .add-big { transition: opacity .08s linear, transform .09s ease-in, visibility .09s; }
 @media (prefers-reduced-motion: reduce) { #listTab.ready .list-top > *, #listTab.ready .add-big { transition: none; } }
 .add-big { position: absolute; z-index: 5; left: 25%; bottom: 30px; box-shadow: 0 0 14px 10px var(--bg); display: flex; align-items: center; justify-content: center; width: 50%; height: 54px; border-radius: 12px; border: none; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 30px; font-weight: 700; cursor: pointer; }
 /* 現場の行：右端に現場ごと消す✕（いつも出ている）。行を長押しするとつかめて、指についてくる */
