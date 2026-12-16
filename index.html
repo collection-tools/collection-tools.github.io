@@ -554,7 +554,9 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
 /* 一番上にいる時は線なし。少しでも下へ送ると、見出しの下に線が出る（下の場所の上の線と同じ） */
 .big-head { border-bottom: 1px solid transparent; }
 #bigSheet.scrolled .big-head { border-bottom-color: var(--border); }
-.big-foot #siteBig { flex: none; width: 100%; }
+/* 仮置きの段は画面の端まで広げる（はみ出した札が、余白の手前でなく画面の端で切れるように） */
+.big-foot #siteBig { flex: none; width: auto; margin: 0 -12px; padding: 0 0 0 12px; }
+.big-foot #siteBig::after { content: ''; flex: none; width: 6px; } /* 右端の余白（間の6pxと合わせて12px） */
 .big-foot #siteBig:empty { display: none; } /* 何も登録していない時は、仮置きの段ごと出さない */
 /* 他の台へ移す（収集2と同じ） */
 [hidden] { display: none !important; }
@@ -1056,8 +1058,12 @@ function render() {
   const labels = new Map();
   const now = dai.bigs.filter(b => b.s === ts && !b.empty); // 場所だけの空のカード（empty）は札に数えない
   for (const b of now) labels.set(bigLabel(b), (labels.get(bigLabel(b)) || 0) + 1);
-  document.getElementById('siteBig').innerHTML = [...labels].map(([l, n]) =>
+  // 仮置き：並びは左詰め。足した時と現場が変わった時だけ右端まで送る（はみ出したら古いほうが左へ押し出され、最新が右の壁に見える）
+  const sb = document.getElementById('siteBig'), pendN = now.length;
+  sb.innerHTML = [...labels].map(([l, n]) =>
     `<button class="tag pend" data-unbig="${l}">${l}×${n}<i class="tm">−</i></button>`).join('');
+  if (sb.dataset.k !== pk || pendN > +(sb.dataset.n || 0)) sb.scrollLeft = sb.scrollWidth;
+  sb.dataset.k = pk; sb.dataset.n = pendN;
   // 押したボタンはグレーにして、上から「×n」を重ねる（いまの現場の分を数える）
   // 箱物系のように種類を選ぶカードは、いま選んでいる種類（タンス・本棚など）の分だけ数える
   const counts = new Map();
