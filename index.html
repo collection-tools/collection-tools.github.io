@@ -118,14 +118,6 @@ main { padding: 12px; max-width: 560px; margin: 0 auto; }
 #siteBig { position: relative; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: none; height: 32px; min-height: 0; }
 #siteBig::-webkit-scrollbar { display: none; }
 #siteBig .tag { flex: none; white-space: nowrap; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-/* 仮置きの動き：新しい札は小さい楕円からぐにょーんと膨らんで産まれる。はみ出した時、前からある札はぐにょーんと左へ押しやられる */
-#siteBig .tag.born { animation: pendBorn .46s cubic-bezier(.3,.7,.4,1) both; }
-@keyframes pendBorn {
-  0% { transform: scale(.16,.1); opacity: .4; }
-  45% { transform: scale(1.14,.82); opacity: 1; }
-  72% { transform: scale(.95,1); }
-  100% { transform: none; }
-}
 #siteBig .tag.lift { box-shadow: 0 4px 12px rgba(0,0,0,0.25); position: relative; z-index: 2; }
 #groups section { margin-bottom: 0; }
 /* 押すまで閉じているカード */
@@ -1063,6 +1055,7 @@ function render() {
   // 仮置き：並びは左詰め。足した時と現場が変わった時だけ右端まで送る（はみ出したら古いほうが左へ押し出され、最新が右の壁に見える）
   const sb = document.getElementById('siteBig'), pendN = now.length;
   const sameSite = sb.dataset.k === pk, grew = pendN > +(sb.dataset.n || 0);
+  sb.getAnimations({ subtree: true }).forEach(x => x.finish()); // 前の動きの途中で次を足した時：先に終わらせてから位置を測る（途中の位置から測ると、札ごとに動く幅がずれて重なる）
   const oldX = new Map([...sb.children].map(x => [x.dataset.unbig, x.getBoundingClientRect().left]));
   sb.innerHTML = [...labels].map(([l, n]) =>
     `<button class="tag pend" data-unbig="${l}">${l}×${n}<i class="tm">−</i></button>`).join('');
@@ -1070,18 +1063,40 @@ function render() {
   sb.dataset.k = pk; sb.dataset.n = pendN;
   // 足した時の動き（同じ現場で増えた時だけ。現場を移った時・減らした時はパッと出す）
   if (sameSite && grew && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const tags = [...sb.children];
-    tags.forEach((t, i) => {
-      if (!oldX.has(t.dataset.unbig)) { t.classList.add('born'); return; } // 新しい札：楕円から膨らむ
+    // 新しい札は右の壁から楕円が膨らんで産まれ、前からある札はその膨らみに押されて左へ行く（行きすぎて戻る＝ぐにょーん）。
+    // 押される側の位置は、新しい札の横幅の伸びにぴったり合わせる（同じ節目・同じ時間）。別々に動かすと、膨らむ途中で札どうしが重なる
+    const tags = [...sb.children], opt = { duration: 460, easing: 'ease-out', fill: 'backwards' };
+    const pushed = tags.some(t => oldX.has(t.dataset.unbig) && Math.abs(oldX.get(t.dataset.unbig) - t.getBoundingClientRect().left) >= 1);
+    // 行きすぎは12%。ただし少ししか押しやらない時（はみ出し始め）は、隣が逃げる分が足りないので、隣に触らない所までに抑える
+    const nw = tags.find(t => !oldX.has(t.dataset.unbig)), prev = nw && nw.previousElementSibling;
+    let over = .12;
+    if (pushed && nw && prev) {
+      const w = nw.getBoundingClientRect().width, gap = nw.getBoundingClientRect().left - prev.getBoundingClientRect().right;
+      const dx = oldX.has(prev.dataset.unbig) ? oldX.get(prev.dataset.unbig) - prev.getBoundingClientRect().left : 0;
+      if (dx < w) over = Math.max(0, Math.min(.12, (gap - 1) / (w - dx)));
+    }
+    const SX = [0, 1 + over, .96]; // 新しい札の横幅（始まり・行きすぎ・戻り）
+    tags.forEach(t => {
+      if (!oldX.has(t.dataset.unbig)) {
+        // 押しやる時は右端を軸に左へ膨らむ。はみ出していない時は左端を軸に、空いている右へ膨らむ
+        t.style.transformOrigin = pushed ? 'right center' : 'left center';
+        const an = t.animate([
+          { transform: `scale(${SX[0]},.1)`, opacity: .4 },
+          { transform: `scale(${SX[1]},.82)`, opacity: 1, offset: .45 },
+          { transform: `scale(${SX[2]},1)`, offset: .72 },
+          { transform: 'none' }
+        ], opt);
+        an.onfinish = an.oncancel = () => { t.style.transformOrigin = ''; };
+        return;
+      }
       const dx = oldX.get(t.dataset.unbig) - t.getBoundingClientRect().left; // 押しやられた分
       if (Math.abs(dx) < 1) return;
-      // 元の位置から、新しい札に近いほうから順に左へ。行きすぎて戻る（ぐにょーん）
       t.animate([
-        { transform: `translateX(${dx}px) scaleX(1)` },
-        { transform: `translateX(${dx * .25}px) scaleX(.9)`, offset: .45 },
-        { transform: `translateX(${-Math.min(8, Math.abs(dx) * .12)}px) scaleX(1.04)`, offset: .75 },
+        { transform: `translateX(${dx * (1 - SX[0])}px)` },
+        { transform: `translateX(${dx * (1 - SX[1])}px)`, offset: .45 },
+        { transform: `translateX(${dx * (1 - SX[2])}px)`, offset: .72 },
         { transform: 'none' }
-      ], { duration: 480, delay: (tags.length - 1 - i) * 28, easing: 'ease-out', fill: 'backwards' });
+      ], opt);
     });
   }
   // 押したボタンはグレーにして、上から「×n」を重ねる（いまの現場の分を数える）
