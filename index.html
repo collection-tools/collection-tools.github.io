@@ -549,8 +549,9 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
 #bigPlace:read-only { color: var(--text2); background: var(--card2); }
 .plock { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text2); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
 .plock.on { background: var(--card2); color: var(--text); border-color: var(--text2); }
-/* 一覧の場所をその場で打つ欄。ラベルと同じ楕円のまま。文字は16px（それより小さいとiPhoneが勝手に拡大する） */
-input.splace { width: 120px; min-width: 0; font-size: 16px; font-weight: 600; color: var(--text); outline: none; box-shadow: inset 0 0 0 1.5px var(--accent); cursor: text; -webkit-user-select: text; user-select: text; }
+/* 一覧の場所をその場で打つ欄。見た目はラベルのまま（色・文字の大きさ・太さを変えない）。
+   文字は16pxで作って0.8125倍に縮めて13pxに見せる（16pxより小さく作るとiPhoneが勝手に拡大する）。縮めた分の余白は負のマージンで詰める */
+input.splace { box-sizing: border-box; width: 148px; max-width: none; min-width: 0; height: 34.5px; min-height: 0; margin: -3.25px 8px -3.25px -28px; padding: 6px 12px; border-radius: 17px; font-size: 16px; line-height: 22px; outline: none; cursor: text; transform: scale(.8125); transform-origin: right center; -webkit-user-select: text; user-select: text; }
 .sheet-body { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 4px 12px calc(16px + env(safe-area-inset-bottom)); }
 .sheet .pad { margin-top: 0; border: none; padding: 0; }
 .sheet .kbtn { height: 58px; }
