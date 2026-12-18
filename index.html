@@ -549,9 +549,8 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
 #bigPlace:read-only { color: var(--text2); background: var(--card2); }
 .plock { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text2); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
 .plock.on { background: var(--card2); color: var(--text); border-color: var(--text2); }
-.place-row { display: flex; gap: 8px; }
-#placeOk { flex: none; height: 44px; padding: 0 18px; border-radius: 10px; border: none; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
-#placeIn { flex: 1; min-width: 0; height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); padding: 0 12px; font: inherit; font-size: 17px; -webkit-user-select: text; user-select: text; }
+/* 一覧の場所をその場で打つ欄。ラベルと同じ楕円のまま。文字は16px（それより小さいとiPhoneが勝手に拡大する） */
+input.splace { width: 120px; min-width: 0; font-size: 16px; font-weight: 600; color: var(--text); outline: none; box-shadow: inset 0 0 0 1.5px var(--accent); cursor: text; -webkit-user-select: text; user-select: text; }
 .sheet-body { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 4px 12px calc(16px + env(safe-area-inset-bottom)); }
 .sheet .pad { margin-top: 0; border: none; padding: 0; }
 .sheet .kbtn { height: 58px; }
@@ -715,14 +714,6 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
     <div class="combo-row" id="comboRow"></div>
   </div>
   <div class="calc-foot"><button class="bbtn undo" id="calcUndo">1つ戻す</button><button class="bbtn reset-all" id="calcReset">リセット</button><button class="bbtn" data-close>閉じる</button></div>
-</div>
-
-<!-- 場所を書く。開いたらすぐ文字を打てる -->
-<div class="sheet center" id="placeSheet">
-  <div class="sheet-head"><h1>場所</h1><button class="burger" data-close aria-label="閉じる">✕</button></div>
-  <div class="sheet-body">
-    <div class="place-row"><input id="placeIn" type="text" autocomplete="off" enterkeyhint="done"><button class="ok" id="placeOk">登録</button></div>
-  </div>
 </div>
 
 <!-- ルームを選ぶ画面。この端末（ここだけ）と、共有コードごとのルーム。中身はルームごとに別々に残る -->
@@ -985,6 +976,7 @@ function val(i) {
 
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // ===== 描画 =====
+let placeEd = null; // 一覧で場所をその場で打っている欄（無ければ null）
 function render() {
   const dai = cur();
   const total = val(state.cur);
@@ -1039,7 +1031,7 @@ function render() {
   const lTab = document.getElementById('listTab');
   lTab.classList.toggle('no-big', state.cur === 4);
   document.getElementById('viewBtn').innerHTML = view === 'ryaku' ? '<b>略</b>/詳' : '略/<b>詳</b>';
-  document.getElementById('bigList').innerHTML = listHTML(groups);
+  if (!placeEd) document.getElementById('bigList').innerHTML = listHTML(groups); // 場所をその場で打っている間は作り直さない（欄が消えてキーボードが閉じる）。打ち終わりに必ず描き直す
 
   // 大物登録：見出しと、いまの現場に登録したもの（同じものは×nでまとめる。✕で1つ減る）
   const ts = targetS();
@@ -1463,14 +1455,14 @@ moveMenu.addEventListener('click', e => {
 // メニューの外はどこを押しても閉じるだけ。押した先（現場の行・✕・＋など）は動かさない
 document.addEventListener('click', e => { if (moveMenu.classList.contains('on') && !e.target.closest('[data-smove]') && !e.target.closest('#moveMenu')) { closeMoveMenu(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 // 一覧の行を押すと、その現場の大物登録が開く（直す）。右端の✕で現場ごと消す（1つ戻すで戻せる）
-let placeS = null;
 function savePlace() {
-  const v = document.getElementById('placeIn').value.trim(), s = placeS;
-  closeAll();
-  if (s == null) return;
+  const inp = placeEd;
+  if (!inp) return;
+  placeEd = null; // 先に外す（下の描き直しで欄が消えて、もう一度ここへ来ても何もしない）
+  const v = inp.value.trim(), s = +inp.dataset.s, now = inp.dataset.now;
+  if (v === now) { render(); return; }
   change(() => { cur().bigs.forEach(x => { if (x.s === s) { if (v) x.place = v; else delete x.place; } }); });
 }
-document.getElementById('placeOk').onclick = savePlace;
 // 場所の固定。登録のある現場は大物に plock を付けて持つ。まだ無い現場は、最初の登録まで lockMem で覚える
 const lockMem = new Set();
 const placeKey = () => state.cur + '-' + targetS() + '-' + (editS != null);
@@ -1502,22 +1494,27 @@ function saveBigPlace(make) {
 document.getElementById('bigPlace').addEventListener('change', () => saveBigPlace());
 document.getElementById('bigPlaceOk').onclick = () => { const bp = document.getElementById('bigPlace'); bp.blur(); saveBigPlace(); getSelection().removeAllRanges(); render(); };
 document.getElementById('bigPlace').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); getSelection().removeAllRanges(); } }); // 完了（☑）の後に、文字の選択（ハイライト）を残さない
-document.getElementById('placeIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); savePlace(); } });
 document.getElementById('bigList').addEventListener('click', e => {
   const el = e.target.closest('[data-edit]');
   if (!el) return;
   e.stopPropagation();
   if (dragged) return; // 並べ替えで離した指では開かない
+  if (e.target === placeEd) return; // 打っている欄を触っただけ
   if (lockBlock(e.target.closest('button') || el)) return; // ロック中は現場の行を触っても何も変えない（直す・場所・移す・✕）
   const s = +el.dataset.edit;
   if (e.target.closest('[data-place]')) {
-    const now = (cur().bigs.find(x => x.s === s && x.place) || {}).place || '';
-    placeS = s;
-    const inp = document.getElementById('placeIn');
-    inp.value = now;
-    openPanel('placeSheet');
+    // ラベルをその場で入力欄に差し替える。打ち終わり（Enter・ほかを押す）で付ける
+    const btn = e.target.closest('[data-place]'), now = (cur().bigs.find(x => x.s === s && x.place) || {}).place || '';
+    const inp = document.createElement('input');
+    inp.className = 'splace'; inp.type = 'text'; inp.autocomplete = 'off'; inp.enterKeyHint = 'done';
+    inp.setAttribute('data-place', ''); inp.setAttribute('aria-label', '場所');
+    inp.dataset.s = s; inp.dataset.now = now; inp.value = now;
+    inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); inp.blur(); } });
+    inp.addEventListener('blur', savePlace);
+    btn.replaceWith(inp);
+    placeEd = inp;
     inp.focus(); // タップの流れの中でフォーカスしないとiPhoneはキーボードを出さない
-    inp.setSelectionRange(inp.value.length, inp.value.length);
+    inp.setSelectionRange(now.length, now.length);
     return;
   }
   if (e.target.closest('[data-smove]')) { openMoveMenu(e.target.closest('[data-smove]'), s); return; }
@@ -2257,7 +2254,7 @@ function closeKindPops() {
 function openPanel(id) {
   if (id === 'bigSheet') freshFor = { key: null, fresh: false };
   // ロック中は、中身を変える画面（電卓・テンキー・総量・大物登録・場所）を開かない。台の行き来・料金表・ルームは開ける
-  if (lockOn && ['calcSheet', 'padSheet', 'bigSheet', 'placeSheet'].includes(id)) { lockBlock(); return; }
+  if (lockOn && ['calcSheet', 'padSheet', 'bigSheet'].includes(id)) { lockBlock(); return; }
   closeAll();
   if (id === 'padSheet') setupPad();
   if (id === 'calcSheet') document.getElementById('calcUndo').classList.toggle('still', !undoMoves());
