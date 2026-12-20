@@ -1516,6 +1516,18 @@ function saveBigPlace(make) {
   change(() => { cur().bigs.forEach(x => { if (x.s === s) { x.place = v; x.plock = true; } }); });
 }
 document.getElementById('bigPlace').addEventListener('change', () => saveBigPlace());
+// 固定中の場所の欄を押したら、固定を外してその場で打てるようにする（現場を直す画面からも場所を直せる）。
+// 読み取り専用のまま押させると、iOSが「自動入力」の吹き出しを出すだけで何も起きない
+document.getElementById('bigPlace').addEventListener('touchend', e => {
+  const bp = e.currentTarget;
+  if (!bp.readOnly) return;
+  e.preventDefault();
+  const s = targetS();
+  lockMem.delete(placeKey());
+  if (cur().bigs.some(x => x.s === s && x.plock)) change(() => { cur().bigs.forEach(x => { if (x.s === s) delete x.plock; }); });
+  bp.readOnly = false; document.getElementById('bigPlaceOk').disabled = false;
+  bp.focus(); const n = bp.value.length; bp.setSelectionRange(n, n);
+});
 document.getElementById('bigPlaceOk').onclick = () => { const bp = document.getElementById('bigPlace'); bp.blur(); saveBigPlace(); getSelection().removeAllRanges(); render(); };
 document.getElementById('bigPlace').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); getSelection().removeAllRanges(); } }); // 完了（☑）の後に、文字の選択（ハイライト）を残さない
 document.getElementById('bigList').addEventListener('click', e => {
