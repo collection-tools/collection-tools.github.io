@@ -1661,7 +1661,9 @@ document.addEventListener('click', e => {
   } else if (b.dataset.unbig != null) {
     if (lockBlock(b)) return;
     const l = cur().bigs, i = l.findLastIndex(e => e.s === targetS() && bigLabel(e) === b.dataset.unbig);
-    if (i >= 0) change(() => l.splice(i, 1));
+    // 直している現場の最後の1つを消す時は、空のカードに置きかえて位置を取っておく（消すと、入れ直した時に一番下へ行く）
+    const last = editS != null && i >= 0 && !l.some((e, j) => j !== i && e.s === l[i].s && !e.empty);
+    if (i >= 0) change(() => { if (last) { const o = l[i], ph = { name: '', cond: '', short: '', empty: true, s: o.s }; if (o.place) ph.place = o.place; if (o.plock) ph.plock = true; l.splice(i, 1, ph); } else l.splice(i, 1); });
   } else if (b.dataset.dai != null) {
     // 選んでいる台のチップをもう一度押すと、金額登録（電卓）が開く
     if (+b.dataset.dai === state.cur) { openPanel('calcSheet'); return; }
@@ -2325,6 +2327,11 @@ function closeAll() {
     document.getElementById('bigPlace').blur(); saveBigPlace(true); // 場所は、現場が進む前に付ける（場所だけなら空のカードを作る）
     const d = cur();
     if (d.bigs.some(b => b.s === d.next)) change(() => { d.next++; });
+  }
+  // 直す画面で全部消して何も入れなかった現場：場所も無ければ、空のカードごと消す（場所があれば、場所だけのカードとして残す）
+  if (document.getElementById('bigSheet').classList.contains('on') && editS != null) {
+    const d = cur(), es = editS;
+    if (d.bigs.some(b => b.s === es && b.empty && !b.place)) change(() => { d.bigs = d.bigs.filter(b => !(b.s === es && b.empty && !b.place)); });
   }
   { const d = cur(), m = d.bigs.reduce((x, b) => Math.max(x, b.s), -1); if (d.next < m) change(() => { d.next = m; }); }
   render();
