@@ -1079,7 +1079,7 @@ function render() {
       const dx = oldX.has(prev.dataset.unbig) ? oldX.get(prev.dataset.unbig) - prev.getBoundingClientRect().left : 0;
       if (dx < w) over = Math.max(0, Math.min(.12, (gap - 1) / (w - dx)));
     }
-    const SX = [0, 1 + over, .96]; // 新しい札の横幅（始まり・行きすぎ・戻り）
+    const SX = [0, 1 + over]; // 新しい札の横幅（始まり・行きすぎ）。行きすぎたらそのまま100%へ収める（縮みすぎを挟むとぶるぶるする）
     tags.forEach(t => {
       if (!oldX.has(t.dataset.unbig)) {
         // 押しやる時は右端を軸に左へ膨らむ。はみ出していない時は左端を軸に、空いている右へ膨らむ
@@ -1087,7 +1087,6 @@ function render() {
         const an = t.animate([
           { transform: `scale(${SX[0]},.1)`, opacity: .4 },
           { transform: `scale(${SX[1]},.82)`, opacity: 1, offset: .45 },
-          { transform: `scale(${SX[2]},1)`, offset: .72 },
           { transform: 'none' }
         ], opt);
         an.onfinish = an.oncancel = () => { t.style.transformOrigin = ''; };
@@ -1098,7 +1097,6 @@ function render() {
       t.animate([
         { transform: `translateX(${dx * (1 - SX[0])}px)` },
         { transform: `translateX(${dx * (1 - SX[1])}px)`, offset: .45 },
-        { transform: `translateX(${dx * (1 - SX[2])}px)`, offset: .72 },
         { transform: 'none' }
       ], opt);
     });
