@@ -1055,10 +1055,14 @@ function render() {
   // 仮置き：並びは左詰め。足した時と現場が変わった時だけ右端まで送る（はみ出したら古いほうが左へ押し出され、最新が右の壁に見える）
   const sb = document.getElementById('siteBig'), pendN = now.length;
   const sameSite = sb.dataset.k === pk, grew = pendN > +(sb.dataset.n || 0);
+  const sbHtml = [...labels].map(([l, n]) =>
+    `<button class="tag pend" data-unbig="${l}">${l}×${n}<i class="tm">−</i></button>`).join('');
+  // 札が何も変わっていない時は作り直さない。共有中は足した直後に自分の書き込みの折り返しでもう一度描き直しが走り、
+  // そこで作り直すと動きの途中で札が消えて出し直され、ガタガタになる
+  if (!sameSite || sb.dataset.h !== sbHtml) {
   sb.getAnimations({ subtree: true }).forEach(x => x.finish()); // 前の動きの途中で次を足した時：先に終わらせてから位置を測る（途中の位置から測ると、札ごとに動く幅がずれて重なる）
   const oldX = new Map([...sb.children].map(x => [x.dataset.unbig, x.getBoundingClientRect().left]));
-  sb.innerHTML = [...labels].map(([l, n]) =>
-    `<button class="tag pend" data-unbig="${l}">${l}×${n}<i class="tm">−</i></button>`).join('');
+  sb.innerHTML = sbHtml; sb.dataset.h = sbHtml;
   if (!sameSite || grew) sb.scrollLeft = sb.scrollWidth;
   sb.dataset.k = pk; sb.dataset.n = pendN;
   // 足した時の動き（同じ現場で増えた時だけ。現場を移った時・減らした時はパッと出す）
@@ -1098,6 +1102,7 @@ function render() {
         { transform: 'none' }
       ], opt);
     });
+  }
   }
   // 押したボタンはグレーにして、上から「×n」を重ねる（いまの現場の分を数える）
   // 箱物系のように種類を選ぶカードは、いま選んでいる種類（タンス・本棚など）の分だけ数える
@@ -1746,7 +1751,7 @@ document.addEventListener('click', e => {
       const sorted = [];
       for (const l of order) for (const b of items) if (bigLabel(b) === l) sorted.push(b);
       if (sorted.length === items.length && sorted.some((b, k) => b !== items[k])) change(() => idx.forEach((i, k) => { d.bigs[i] = sorted[k]; }));
-      else render();
+      else { box.dataset.h = ''; render(); } // 並べ替えずに離した時も、札を作り直して元の並びに戻す
       swallow = false;
     }, 170);
   };
