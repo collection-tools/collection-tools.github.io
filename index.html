@@ -1063,7 +1063,9 @@ function render() {
   // そこで作り直すと動きの途中で札が消えて出し直され、ガタガタになる
   if (!sameSite || sb.dataset.h !== sbHtml) {
   sb.getAnimations({ subtree: true }).forEach(x => x.finish()); // 前の動きの途中で次を足した時：先に終わらせてから位置を測る（途中の位置から測ると、札ごとに動く幅がずれて重なる）
-  const oldX = new Map([...sb.children].map(x => [x.dataset.unbig, x.getBoundingClientRect().left]));
+  const olds = [...sb.children].filter(x => x.dataset.unbig); // 消える時の影（下）は数えない
+  const oldX = new Map(olds.map(x => [x.dataset.unbig, x.getBoundingClientRect().left]));
+  const oldEl = new Map(olds.map(x => [x.dataset.unbig, { r: x.getBoundingClientRect(), html: x.outerHTML }]));
   sb.innerHTML = sbHtml; sb.dataset.h = sbHtml;
   if (!sameSite || grew) sb.scrollLeft = sb.scrollWidth;
   sb.dataset.k = pk; sb.dataset.n = pendN;
@@ -1085,6 +1087,28 @@ function render() {
       if (Math.abs(dx) < 1) return;
       t.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], opt);
     });
+  }
+  // 「−」で札が消えた時：足した時の逆。消えた札はその場ですっと幅が閉じ、まわりの札はその閉じに合わせて詰まる
+  const gone = [...oldEl.keys()].filter(l => !labels.has(l));
+  if (sameSite && gone.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const opt = { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)' };
+    const tags = [...sb.children], moved = new Map();
+    tags.forEach(t => { const dx = oldX.get(t.dataset.unbig) - t.getBoundingClientRect().left; if (Math.abs(dx) >= 1) moved.set(t, dx); });
+    const box = sb.getBoundingClientRect();
+    for (const l of gone) {
+      const { r, html } = oldEl.get(l);
+      // 消えた札の影を、元いた場所に浮かせて置く（並びには入れない）
+      sb.insertAdjacentHTML('beforeend', html);
+      const g = sb.lastElementChild; delete g.dataset.unbig;
+      Object.assign(g.style, { position: 'absolute', margin: '0', boxSizing: 'border-box', pointerEvents: 'none',
+        left: (r.left - box.left - sb.clientLeft + sb.scrollLeft) + 'px', top: (r.top - box.top - sb.clientTop + sb.scrollTop) + 'px', width: r.width + 'px', height: r.height + 'px' });
+      // 左の札が右へ寄ってくる時（右端まで送ってある時）は右端を軸に、右の札が詰めてくる時は左端を軸に閉じる
+      const leftMoved = tags.some(t => moved.has(t) && t.getBoundingClientRect().left < r.left);
+      g.style.transformOrigin = leftMoved ? 'right center' : 'left center';
+      const an = g.animate([{ transform: 'none', opacity: 1 }, { transform: 'scaleX(0)', opacity: 0 }], { ...opt, fill: 'forwards' });
+      an.onfinish = an.oncancel = () => g.remove(); setTimeout(() => g.remove(), 400); // 画面が裏にあって動きが止まっていても、影は残さない
+    }
+    moved.forEach((dx, t) => t.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { ...opt, fill: 'backwards' }));
   }
   }
   // 押したボタンはグレーにして、上から「×n」を重ねる（いまの現場の分を数える）
