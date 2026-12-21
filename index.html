@@ -1069,38 +1069,21 @@ function render() {
   sb.dataset.k = pk; sb.dataset.n = pendN;
   // 足した時の動き（同じ現場で増えた時だけ。現場を移った時・減らした時はパッと出す）
   if (sameSite && grew && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    // 新しい札は右の壁から楕円が膨らんで産まれ、前からある札はその膨らみに押されて左へ行く（行きすぎて戻る＝ぐにょーん）。
-    // 押される側の位置は、新しい札の横幅の伸びにぴったり合わせる（同じ節目・同じ時間）。別々に動かすと、膨らむ途中で札どうしが重なる
-    const tags = [...sb.children], opt = { duration: 460, easing: 'ease-out', fill: 'backwards' };
+    // 新しい札は右の壁から、すっと幅が開いて出る（膨らみすぎ・楕円はやめた。毎回見るとうるさい）。前からある札はその開きに押されて左へ行く。
+    // 押される側の位置は、新しい札の横幅の伸びにぴったり合わせる（同じ時間・同じ緩み）。別々に動かすと、途中で札どうしが重なる
+    const tags = [...sb.children], opt = { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' };
     const pushed = tags.some(t => oldX.has(t.dataset.unbig) && Math.abs(oldX.get(t.dataset.unbig) - t.getBoundingClientRect().left) >= 1);
-    // 行きすぎは12%。ただし少ししか押しやらない時（はみ出し始め）は、隣が逃げる分が足りないので、隣に触らない所までに抑える
-    const nw = tags.find(t => !oldX.has(t.dataset.unbig)), prev = nw && nw.previousElementSibling;
-    let over = .12;
-    if (pushed && nw && prev) {
-      const w = nw.getBoundingClientRect().width, gap = nw.getBoundingClientRect().left - prev.getBoundingClientRect().right;
-      const dx = oldX.has(prev.dataset.unbig) ? oldX.get(prev.dataset.unbig) - prev.getBoundingClientRect().left : 0;
-      if (dx < w) over = Math.max(0, Math.min(.12, (gap - 1) / (w - dx)));
-    }
-    const SX = [0, 1 + over]; // 新しい札の横幅（始まり・行きすぎ）。行きすぎたらそのまま100%へ収める（縮みすぎを挟むとぶるぶるする）
     tags.forEach(t => {
       if (!oldX.has(t.dataset.unbig)) {
-        // 押しやる時は右端を軸に左へ膨らむ。はみ出していない時は左端を軸に、空いている右へ膨らむ
+        // 押しやる時は右端を軸に左へ開く。はみ出していない時は左端を軸に、空いている右へ開く
         t.style.transformOrigin = pushed ? 'right center' : 'left center';
-        const an = t.animate([
-          { transform: `scale(${SX[0]},.1)`, opacity: .4 },
-          { transform: `scale(${SX[1]},.82)`, opacity: 1, offset: .45 },
-          { transform: 'none' }
-        ], opt);
+        const an = t.animate([{ transform: 'scaleX(0)', opacity: 0 }, { transform: 'none', opacity: 1 }], opt);
         an.onfinish = an.oncancel = () => { t.style.transformOrigin = ''; };
         return;
       }
       const dx = oldX.get(t.dataset.unbig) - t.getBoundingClientRect().left; // 押しやられた分
       if (Math.abs(dx) < 1) return;
-      t.animate([
-        { transform: `translateX(${dx * (1 - SX[0])}px)` },
-        { transform: `translateX(${dx * (1 - SX[1])}px)`, offset: .45 },
-        { transform: 'none' }
-      ], opt);
+      t.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], opt);
     });
   }
   }
