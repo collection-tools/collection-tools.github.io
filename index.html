@@ -1505,21 +1505,27 @@ const placeKey = () => state.cur + '-' + targetS() + '-' + (editS != null);
 const placeLocked = () => lockMem.has(placeKey()) || cur().bigs.some(x => x.s === targetS() && x.plock);
 // 大物登録の「閉じる」
 document.getElementById('bigDone').onclick = () => { document.getElementById('bigPlace').blur(); saveBigPlace(true); closeAll(); };
+// 場所の欄から離れた（キーボードが下がり始めた）時刻。
+// 「次」を押すと、click より先に欄が外れる（mousedown → blur → click）ので、click の時に activeElement を見ても手遅れ。離れた時刻で見る
+const KB_DOWN = 350; // キーボードが下がりきるまで（ミリ秒。録画で約0.3秒＋余裕）
+let kbUp = false, kbOff = -1e9;
+document.getElementById('bigPlace').addEventListener('focus', e => { kbUp = !e.target.readOnly; });
+document.getElementById('bigPlace').addEventListener('blur', () => { if (kbUp) kbOff = performance.now(); kbUp = false; });
 // 大物登録の「次」：閉じずに、登録の段だけ空にして次の現場へ（箱物の種類も選び直し）
 document.getElementById('bigNext').onclick = () => {
   const d = cur();
   if (swBusy || editS != null || !d.bigs.some(b => b.s === d.next)) return;
-  const bp = document.getElementById('bigPlace'), typing = document.activeElement === bp && !bp.readOnly; // キーボードが出ているか（blurの前に見る）
-  bp.blur(); saveBigPlace(); buzz();
+  document.getElementById('bigPlace').blur(); saveBigPlace(); buzz();
+  const wait = kbOff + KB_DOWN - performance.now(); // 下がりきるまでの残り。キーボードを出していなければマイナス
   const go = () => { change(() => { cur().next++; }); slideSite(1); };
-  if (!typing) { go(); return; }
-  // キーボードを開いたまま押した時：画面が下へ戻りきる（約0.3秒）のを待ってから、横に滑らせる。同時に動かすと斜めに流れて見える
+  if (wait <= 0) { go(); return; }
+  // キーボードを開いたまま押した時：画面が下へ戻りきるのを待ってから、横に滑らせる。同時に動かすと斜めに流れて見える
   const n = d.next, c = state.cur; // 待つ間に共有で中身が差し替わることがあるので、台と現場の番号で見る
   swBusy = true; bigSheet.classList.add('swiping'); // 待つ間は、ボタンも左右の払いも効かせない（前の現場に付いてしまうため）
   setTimeout(() => {
     swBusy = false; bigSheet.classList.remove('swiping');
     if (bigSheet.classList.contains('on') && state.cur === c && cur().next === n && editS == null) go(); // 待つ間に閉じた時は、閉じる側で進んでいる
-  }, 300);
+  }, wait);
 };
 // 大物登録の場所の欄：打ち終わったら（離れる・Enter）この現場に付ける。まだ何も登録してない現場は、最初の登録に付く
 function saveBigPlace(make) {
