@@ -537,9 +537,6 @@ tr.sub td { border-top-color: #f0f0ee; } /* 同じグループの続き。品目
 .vbar.grab i { left: -3px; opacity: .8; }
 #bigSheet.in-l > * { animation: siteInL .18s ease-out; }
 #bigSheet.in-r > * { animation: siteInR .18s ease-out; }
-/* キーボードを開いたまま「次」を押した時：画面ごと下へ戻る動きと重なって斜めに流れて見えるので、横には滑らせず、薄い所から戻すだけ */
-@keyframes siteInK { from { opacity: .45; } to { opacity: 1; } }
-#bigSheet.in-k > * { animation: siteInK .18s ease-out; }
 .big-top h1 { flex: none !important; }
 .big-top .splace { margin-right: 0; max-width: 60%; display: inline-flex; align-items: center; justify-content: center; height: 28px; line-height: 1; box-sizing: border-box; }
 #bigPlace { flex: 1; min-width: 0; }
@@ -1511,12 +1508,18 @@ document.getElementById('bigDone').onclick = () => { document.getElementById('bi
 // 大物登録の「次」：閉じずに、登録の段だけ空にして次の現場へ（箱物の種類も選び直し）
 document.getElementById('bigNext').onclick = () => {
   const d = cur();
-  if (editS != null || !d.bigs.some(b => b.s === d.next)) return;
+  if (swBusy || editS != null || !d.bigs.some(b => b.s === d.next)) return;
   const bp = document.getElementById('bigPlace'), typing = document.activeElement === bp && !bp.readOnly; // キーボードが出ているか（blurの前に見る）
-  bp.blur(); saveBigPlace();
-  change(() => { d.next++; });
-  slideSite(1, typing);
-  buzz();
+  bp.blur(); saveBigPlace(); buzz();
+  const go = () => { change(() => { cur().next++; }); slideSite(1); };
+  if (!typing) { go(); return; }
+  // キーボードを開いたまま押した時：画面が下へ戻りきる（約0.3秒）のを待ってから、横に滑らせる。同時に動かすと斜めに流れて見える
+  const n = d.next, c = state.cur; // 待つ間に共有で中身が差し替わることがあるので、台と現場の番号で見る
+  swBusy = true; bigSheet.classList.add('swiping'); // 待つ間は、ボタンも左右の払いも効かせない（前の現場に付いてしまうため）
+  setTimeout(() => {
+    swBusy = false; bigSheet.classList.remove('swiping');
+    if (bigSheet.classList.contains('on') && state.cur === c && cur().next === n && editS == null) go(); // 待つ間に閉じた時は、閉じる側で進んでいる
+  }, 300);
 };
 // 大物登録の場所の欄：打ち終わったら（離れる・Enter）この現場に付ける。まだ何も登録してない現場は、最初の登録に付く
 function saveBigPlace(make) {
@@ -2177,9 +2180,9 @@ function syncBar(body, bar) {
   ['touchstart', 'touchmove', 'touchend'].forEach(t => th.addEventListener(t, e => { e.stopPropagation(); if (t === 'touchmove') e.preventDefault(); }, { passive: false }));
   new ResizeObserver(f).observe(body); new ResizeObserver(f).observe(document.getElementById('groups'));
 })();
-function slideSite(dir, typing) {
-  const sh = document.getElementById('bigSheet'), c = typing ? 'in-k' : dir > 0 ? 'in-l' : 'in-r';
-  sh.classList.remove('in-l', 'in-r', 'in-k'); void sh.offsetWidth; sh.classList.add(c);
+function slideSite(dir) {
+  const sh = document.getElementById('bigSheet'), c = dir > 0 ? 'in-l' : 'in-r';
+  sh.classList.remove('in-l', 'in-r'); void sh.offsetWidth; sh.classList.add(c);
   swBusy = true;
   setTimeout(() => { sh.classList.remove(c); swBusy = false; }, 200);
 }
