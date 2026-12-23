@@ -1442,7 +1442,7 @@ document.getElementById('viewBtn').onclick = () => {
   try { localStorage.setItem('shuushuu3-view', view); } catch (e) {}
   render();
 };
-// 現場の「→」：押すと「n台目へ」のメニュー（5台目と今の台は除く）。選ぶとその現場ごとn台目の最後へ移る
+// 現場の「→」：押すと「n台目へ」のメニュー（5台目と今の台は除く）。選ぶとその現場ごとn台目の一番上へ移る
 const moveMenu = document.createElement('div');
 moveMenu.id = 'moveMenu';
 document.body.appendChild(moveMenu);
@@ -1469,15 +1469,9 @@ moveMenu.addEventListener('click', e => {
     const from = cur(), dest = state.dais[to];
     const moved = from.bigs.filter(x => x.s === site);
     from.bigs = from.bigs.filter(x => x.s !== site);
-    // 行き先で足している途中の現場（next）があれば、その前に入れて、途中の現場はひとつ後ろの番号にする
-    const pend = dest.bigs.filter(x => x.s === dest.next);
-    const ns = dest.next;
-    if (pend.length) {
-      dest.bigs = [...dest.bigs.filter(x => x.s !== ns), ...moved.map(x => ({ ...x, s: ns })), ...pend.map(x => ({ ...x, s: ns + 1 }))];
-    } else {
-      dest.bigs = [...dest.bigs, ...moved.map(x => ({ ...x, s: ns }))];
-    }
-    dest.next = ns + 1;
+    // 行き先の一番上（0番）に入れて、元からある現場と足している途中の現場（next）は番号を1つずつ後ろへ（左右に払う順も一覧とそろう）
+    dest.bigs = [...moved.map(x => ({ ...x, s: 0 })), ...dest.bigs.map(x => ({ ...x, s: x.s + 1 }))];
+    dest.next++;
   });
   buzz();
 });
