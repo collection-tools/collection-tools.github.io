@@ -2803,6 +2803,20 @@ renderPad();
   })();
 }
 
+// iPhone：キーボードを閉じた後などに、画面だけ元の位置に戻って、指の当たる位置が下にずれたままになることがある（押した行の1つ下が反応する）。
+// 文字を打っていない時にページがずれていたら、元の位置に戻す（2026-12-25 作者：どの現場の✕を押しても1つ下が消えた）
+{
+  const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.type !== 'checkbox'; };
+  const unshift = () => { if (typing()) return; if (window.scrollY || window.scrollX || document.documentElement.scrollTop || document.body.scrollTop) { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } };
+  const soon = () => { unshift(); setTimeout(unshift, 120); setTimeout(unshift, 400); };
+  document.addEventListener('focusout', soon);
+  document.addEventListener('visibilitychange', soon);
+  addEventListener('pageshow', soon);
+  addEventListener('scroll', soon, { passive: true });
+  if (window.visualViewport) { visualViewport.addEventListener('resize', soon); visualViewport.addEventListener('scroll', soon); }
+  document.addEventListener('touchstart', unshift, { capture: true, passive: true });
+}
+
 subscribe();
 if ('serviceWorker' in navigator) {
   // 新しい版が入った時、まだ何も触っていなければ読み直して新しい版にする（打っている途中なら次に開いた時）
