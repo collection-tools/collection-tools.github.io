@@ -359,7 +359,6 @@ main > section { flex: 1; min-height: 0; display: flex; flex-direction: column; 
 .hero.subbing .hero-side { display: none; }
 .hero.subbing .sub-dests { display: grid; }
 .hero.subbing .sub-dests[hidden] { display: none; }
-.hero.subbing:has(.sub-dests[hidden]) .hero-side { display: flex; } /* 5台目：移し先が無いので、件数・時計・済はそのまま出す */
 /* 移し先：選んでいない所は白地にグレーで静かに。選んだ所だけ「ひく」と同じ赤で塗る（ピンクだらけにしない） */
 .dest { border: 1px solid var(--border); background: var(--card); color: var(--text2); border-radius: 10px;
   padding: 0; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; white-space: nowrap; transition: background-color .15s, color .15s, border-color .15s; }
@@ -1790,9 +1789,8 @@ function paintSub() {
   sb.classList.toggle('on', subMode);
   sb.setAttribute('aria-pressed', subMode);
   document.querySelector('#calcSheet .hero').classList.toggle('subbing', subMode);
-  // 5台目は移し先を出さない（ひいた分は残りへ。2026-12-05 作者「5台目には要らない」）
-  if (state.cur === 4) subDest = 'rest';
-  const dests = state.cur === 4 ? [] : [['rest', '残りへ'], ...subTargets().map(i => [i, `${i + 1}台目へ`])];
+  // 5台目は移し先が1〜4台目の4つ（2列2段に収めるため「残りへ」は出さない。どれも選んでいなければ残りへ。選んだ所をもう一度押すと外れる）
+  const dests = [...(state.cur === 4 ? [] : [['rest', '残りへ']]), ...subTargets().map(i => [i, `${i + 1}台目へ`])];
   const box = document.getElementById('subDests');
   box.hidden = !dests.length;
   box.innerHTML = dests.map(([k, t]) => `<button class="dest${k === subDest ? ' on' : ''}" data-dest="${k}">${t}</button>`).join('');
@@ -1804,7 +1802,8 @@ function paintSub() {
 document.getElementById('subDests').onclick = e => {
   const b = e.target.closest('[data-dest]');
   if (!b) return;
-  subDest = b.dataset.dest === 'rest' ? 'rest' : +b.dataset.dest;
+  const d = b.dataset.dest === 'rest' ? 'rest' : +b.dataset.dest;
+  subDest = state.cur === 4 && d === subDest ? 'rest' : d;
   paintSub(); document.getElementById('padAdd').classList.toggle('still', !padWillMove());
 };
 // 今の台の合計から yen 減らす。マイナスの1件として積む。合計より多くは引けない
