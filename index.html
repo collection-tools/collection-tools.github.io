@@ -1219,10 +1219,12 @@ function shouLabel(l) {
   const nm = m[2];
   return (PRICE_OF_LABEL.get(nm) ? '' : m[1].replace(/,/g, '')) + nm + m[3];
 }
+// 詳で出す時の種類の名前（記録の目印・選ぶボタンは「ガラス」のまま）
+const KIND_LABEL = { 'ガラス': 'テーブル（ガラス）' };
 function bigLabel(e) {
   let yenv = 0, name = e.name;
   for (const g of GROUPS) for (const it of g.items)
-    for (const t of it.tiers) if ((t.name || it.name) === e.name && t.cond === e.cond) { yenv = t.price; name = e.free || e.kind || t.label || e.name; }
+    for (const t of it.tiers) if ((t.name || it.name) === e.name && t.cond === e.cond) { yenv = t.price; name = e.free || KIND_LABEL[e.kind] || e.kind || t.label || e.name; }
   return (yenv ? `${yenv.toLocaleString('ja-JP')}円${name}` : name) + KAI(e);
 }
 
