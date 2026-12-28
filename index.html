@@ -1789,8 +1789,9 @@ function paintSub() {
   sb.classList.toggle('on', subMode);
   sb.setAttribute('aria-pressed', subMode);
   document.querySelector('#calcSheet .hero').classList.toggle('subbing', subMode);
-  // 5台目は移し先が1〜4台目の4つ（2列2段に収めるため「残りへ」は出さない。どれも選んでいなければ残りへ。選んだ所をもう一度押すと外れる）
-  const dests = [...(state.cur === 4 ? [] : [['rest', '残りへ']]), ...subTargets().map(i => [i, `${i + 1}台目へ`])];
+  // 5台目の移し先は、残りと3・4台目だけ（1・2台目へ戻すことはない）
+  if (state.cur === 4 && subDest !== 'rest' && subDest < 2) subDest = 'rest';
+  const dests = [['rest', '残りへ'], ...subTargets().filter(i => state.cur !== 4 || i >= 2).map(i => [i, `${i + 1}台目へ`])];
   const box = document.getElementById('subDests');
   box.hidden = !dests.length;
   box.innerHTML = dests.map(([k, t]) => `<button class="dest${k === subDest ? ' on' : ''}" data-dest="${k}">${t}</button>`).join('');
@@ -1802,8 +1803,7 @@ function paintSub() {
 document.getElementById('subDests').onclick = e => {
   const b = e.target.closest('[data-dest]');
   if (!b) return;
-  const d = b.dataset.dest === 'rest' ? 'rest' : +b.dataset.dest;
-  subDest = state.cur === 4 && d === subDest ? 'rest' : d;
+  subDest = b.dataset.dest === 'rest' ? 'rest' : +b.dataset.dest;
   paintSub(); document.getElementById('padAdd').classList.toggle('still', !padWillMove());
 };
 // 今の台の合計から yen 減らす。マイナスの1件として積む。合計より多くは引けない
