@@ -2842,7 +2842,9 @@ renderPad();
   const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.type !== 'checkbox'; };
   const unshift = () => { if (typing()) return; if (window.scrollY || window.scrollX || document.documentElement.scrollTop || document.body.scrollTop) { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } };
   const soon = () => { unshift(); setTimeout(unshift, 120); setTimeout(unshift, 400); };
-  document.addEventListener('focusout', soon);
+  // 欄から離れた瞬間には戻さない：キーボードを開いたまま「閉じる」「次」「登録」を押すと、指を離す → 欄が外れる → クリック の順に来る。
+  // 欄が外れた所ですぐページを戻すと、ボタンが指の下から逃げてクリックが空振りする（2026-12-30 作者：入力中に「閉じる」で一覧に戻れない）。クリックが済んでから戻す
+  document.addEventListener('focusout', () => { setTimeout(unshift, 120); setTimeout(unshift, 400); });
   document.addEventListener('visibilitychange', soon);
   addEventListener('pageshow', soon);
   addEventListener('scroll', soon, { passive: true });
